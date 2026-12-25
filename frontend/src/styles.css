@@ -316,6 +316,14 @@ header {
   background: #fff0e7;
   color: #d56a40;
 }
+.dday.overdue {
+  background: #ffe7e5;
+  color: #c44545;
+}
+.item-card.overdue {
+  border-color: #f0b8b5;
+  background: #fffafa;
+}
 .item-card h3 {
   margin: 0 0 6px;
   font-size: 15px;
@@ -355,6 +363,21 @@ header {
   color: #4b8975;
   font-size: 11px;
   white-space: nowrap;
+}
+.consume.discard {
+  border-color: #f0c1bd;
+  background: #fff4f2;
+  color: #c44545;
+}
+.overdue-alert {
+  background: #fff0ef;
+  color: #7c3431;
+}
+.overdue-alert .alert-icon {
+  background: #d85b55;
+}
+.overdue-alert p {
+  color: #a75d58;
 }
 .fab {
   position: fixed;

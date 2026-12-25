@@ -11,6 +11,12 @@ const dday = (date: string) => {
   const diff = dayDiff(date);
   return diff === 0 ? 'D-0' : diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
 };
+const expiryState = (date: string) => {
+  const diff = dayDiff(date);
+  if (diff < 0) return 'overdue';
+  if (diff <= 2) return 'expiring';
+  return 'normal';
+};
 const dateAfter = (days: number) => {
   const date = new Date();
   date.setDate(date.getDate() + days);
@@ -242,7 +248,7 @@ function Dashboard({
   const [zone, setZone] = useState<keyof typeof zoneLabels>('ALL');
   const [mine, setMine] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [consumingItem, setConsumingItem] = useState<Item | null>(null);
+  const [actionItem, setActionItem] = useState<Item | null>(null);
   const [loading, setLoading] = useState(true);
   async function load() {
     setLoading(true);
@@ -258,16 +264,21 @@ function Dashboard({
   useEffect(() => {
     load();
   }, [zone, mine]);
-  const urgent = useMemo(
-    () => items.filter((item) => dayDiff(item.expiryDate) <= 2).length,
+  const overdueCount = useMemo(
+    () => items.filter((item) => expiryState(item.expiryDate) === 'overdue').length,
     [items],
   );
-  async function confirmConsume() {
-    if (!consumingItem) {
+  const expiringCount = useMemo(
+    () => items.filter((item) => expiryState(item.expiryDate) === 'expiring').length,
+    [items],
+  );
+  async function confirmAction() {
+    if (!actionItem) {
       return;
     }
-    await api.updateItem(consumingItem.id, { status: 'CONSUMED' });
-    setConsumingItem(null);
+    const status = expiryState(actionItem.expiryDate) === 'overdue' ? 'DISCARDED' : 'CONSUMED';
+    await api.updateItem(actionItem.id, { status });
+    setActionItem(null);
     load();
   }
   return (
@@ -292,16 +303,29 @@ function Dashboard({
         </div>
         <div className="avatar">{current.userName[0]}</div>
       </section>
-      {urgent > 0 && (
+      {overdueCount > 0 ? (
+        <section className="alert-card overdue-alert">
+          <div className="alert-icon">!</div>
+          <div>
+            <strong>기한이 지난 음식이 {overdueCount}개 있어요</strong>
+            <p>
+              {expiringCount > 0
+                ? `곧 만료되는 음식도 ${expiringCount}개 있어요`
+                : '먼저 확인해 주세요'}
+            </p>
+          </div>
+          <span>›</span>
+        </section>
+      ) : expiringCount > 0 ? (
         <section className="alert-card">
           <div className="alert-icon">!</div>
           <div>
-            <strong>곧 만료되는 음식이 {urgent}개 있어요</strong>
+            <strong>곧 만료되는 음식이 {expiringCount}개 있어요</strong>
             <p>오늘부터 먼저 먹어보세요</p>
           </div>
           <span>›</span>
         </section>
-      )}
+      ) : null}
       <div className="toolbar">
         <div className="tabs">
           {Object.entries(zoneLabels).map(([key, label]) => (
@@ -330,9 +354,15 @@ function Dashboard({
       ) : (
         <div className="item-list">
           {items.map((item) => (
-            <article className="item-card" key={item.id}>
+            <article className={cn('item-card', expiryState(item.expiryDate))} key={item.id}>
               <div className="item-main">
-                <span className={cn('dday', dayDiff(item.expiryDate) <= 2 && 'urgent')}>
+                <span
+                  className={cn(
+                    'dday',
+                    expiryState(item.expiryDate) === 'overdue' && 'overdue',
+                    expiryState(item.expiryDate) === 'expiring' && 'urgent',
+                  )}
+                >
                   {dday(item.expiryDate)}
                 </span>
                 <div>
@@ -346,8 +376,12 @@ function Dashboard({
                   </div>
                 </div>
               </div>
-              <button className="consume" onClick={() => setConsumingItem(item)}>
-                <Check size={16} /> 먹었어요
+              <button
+                className={cn('consume', expiryState(item.expiryDate) === 'overdue' && 'discard')}
+                onClick={() => setActionItem(item)}
+              >
+                <Check size={16} />{' '}
+                {expiryState(item.expiryDate) === 'overdue' ? '버렸어요' : '먹었어요'}
               </button>
             </article>
           ))}
@@ -359,8 +393,8 @@ function Dashboard({
       {adding && (
         <AddItem userId={current.userId} onClose={() => setAdding(false)} onAdded={load} />
       )}
-      {consumingItem && (
-        <div className="scrim confirmation-scrim" onClick={() => setConsumingItem(null)}>
+      {actionItem && (
+        <div className="scrim confirmation-scrim" onClick={() => setActionItem(null)}>
           <section
             className="confirmation-modal"
             role="dialog"
@@ -368,20 +402,21 @@ function Dashboard({
             aria-labelledby="consume-confirmation-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <h2 id="consume-confirmation-title">먹은 음식으로 처리할까요?</h2>
+            <h2 id="consume-confirmation-title">
+              {expiryState(actionItem.expiryDate) === 'overdue'
+                ? '버린 음식으로 처리할까요?'
+                : '먹은 음식으로 처리할까요?'}
+            </h2>
             <p className="confirmation-copy">
               다음 품목이 보관 목록에서 사라집니다.
-              <strong>{consumingItem.name}</strong>
+              <strong>{actionItem.name}</strong>
             </p>
             <div className="confirmation-actions">
-              <button
-                className="secondary confirmation-button"
-                onClick={() => setConsumingItem(null)}
-              >
+              <button className="secondary confirmation-button" onClick={() => setActionItem(null)}>
                 취소
               </button>
-              <button className="primary confirmation-button" onClick={confirmConsume}>
-                네, 먹었어요
+              <button className="primary confirmation-button" onClick={confirmAction}>
+                {expiryState(actionItem.expiryDate) === 'overdue' ? '네, 버렸어요' : '네, 먹었어요'}
               </button>
             </div>
           </section>
