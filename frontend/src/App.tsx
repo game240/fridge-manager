@@ -54,17 +54,12 @@ function Entry({
       <div className="brand-mark">
         <Refrigerator size={26} />
       </div>
-      <p className="eyebrow">SHARED FRIDGE</p>
+      <p className="eyebrow">공용 냉장고 반출입 관리 체계</p>
       <h1>
         우리 냉장고를
         <br />
         <em>가볍게</em> 관리해요
       </h1>
-      <p className="muted">
-        입장 코드를 입력하고 이름을 선택하면
-        <br />
-        지금 냉장고 안의 모든 것을 볼 수 있어요.
-      </p>
       {!verified ? (
         <div className="entry-form">
           <label>
@@ -278,8 +273,7 @@ function Dashboard({
             <Refrigerator size={20} />
           </span>
           <div>
-            <p className="eyebrow">SHARED FRIDGE</p>
-            <h1>오늘의 냉장고</h1>
+            <h1>공용 냉장고 반출입 관리 체계</h1>
           </div>
         </div>
         <button className="icon-button" onClick={onLogout}>

@@ -1,4 +1,4 @@
-# Shared Fridge Manager
+# 공용 냉장고 반출입 관리 체계
 
 A mobile-first PWA for a small trusted group to register and consume shared refrigerator items.
 
