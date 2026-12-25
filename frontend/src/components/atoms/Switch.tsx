@@ -10,6 +10,7 @@ const Switch = React.forwardRef<
     <SwitchPrimitive.Thumb className="ui-switch-thumb" />
   </SwitchPrimitive.Root>
 ));
+
 Switch.displayName = SwitchPrimitive.Root.displayName;
 
 export { Switch };

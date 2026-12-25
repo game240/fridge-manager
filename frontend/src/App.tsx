@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, LogOut, Plus, Refrigerator, Snowflake, X } from 'lucide-react';
 import { api, Item, session, User } from './api';
 import { cn } from './utils/cn';
-import { Switch } from './components/ui/switch';
+import { Switch } from './components/atoms/Switch';
 
 const zoneLabels = { ALL: '전체', FRIDGE: '냉장', FREEZER: '냉동' } as const;
 const quickNames = ['우유', '계란', '두부', '닭가슴살', '반찬', '김치'];

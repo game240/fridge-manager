@@ -578,6 +578,17 @@ header {
   color: #60736a;
   font-size: 13px;
 }
+
+.tooltip-content {
+  z-index: 50;
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.4rem 0.6rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+}
 .ui-switch {
   display: flex;
   align-items: center;

@@ -4,6 +4,7 @@ coverage/
 .env
 *.db
 *.db-journal
+*.tsbuildinfo
 frontend/dist/
 backend/data/*
 !backend/data/.gitkeep
