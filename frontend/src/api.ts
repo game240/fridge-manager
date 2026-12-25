@@ -7,7 +7,7 @@ export type User = { id: number; name: string; colorCode: string };
 export type Item = {
   id: number;
   name: string;
-  zone: 'FRIDGE' | 'FREEZER' | 'DOOR';
+  zone: 'FRIDGE' | 'FREEZER';
   isShared: boolean;
   quantity: number;
   expiryDate: string;

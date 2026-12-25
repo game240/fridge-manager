@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, DoorOpen, LogOut, Plus, Refrigerator, Snowflake, X } from 'lucide-react';
+import { Check, LogOut, Plus, Refrigerator, Snowflake, X } from 'lucide-react';
 import { api, Item, session, User } from './api';
 import { cn } from './utils/cn';
 
-const zoneLabels = { ALL: '전체', FRIDGE: '냉장', FREEZER: '냉동', DOOR: '문쪽' } as const;
+const zoneLabels = { ALL: '전체', FRIDGE: '냉장', FREEZER: '냉동' } as const;
 const quickNames = ['우유', '계란', '두부', '닭가슴살', '반찬', '김치'];
 const dayDiff = (date: string) =>
   Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
@@ -210,7 +210,6 @@ function AddItem({
             <select value={zone} onChange={(event) => setZone(event.target.value)}>
               <option value="FRIDGE">냉장</option>
               <option value="FREEZER">냉동</option>
-              <option value="DOOR">문쪽</option>
             </select>
           </label>
           <label>
@@ -313,8 +312,7 @@ function Dashboard({
               onClick={() => setZone(key as keyof typeof zoneLabels)}
             >
               {key === 'FRIDGE' && <Refrigerator size={15} />}{' '}
-              {key === 'FREEZER' && <Snowflake size={15} />}{' '}
-              {key === 'DOOR' && <DoorOpen size={15} />} {label}
+              {key === 'FREEZER' && <Snowflake size={15} />} {label}
             </button>
           ))}
         </div>

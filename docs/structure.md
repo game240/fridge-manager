@@ -50,7 +50,7 @@ model User {
 model FridgeItem {
   id         Int      @id @default(autoincrement())
   name       String
-  zone       String   @default("FRIDGE") // FRIDGE | FREEZER | DOOR
+  zone       String   @default("FRIDGE") // FRIDGE | FREEZER
   isShared   Boolean  @default(false)    // false: 개인, true: 공용(나눔 가능)
   quantity   Int      @default(1)
   expiryDate DateTime                    // 유통기한 (자정 기준 KST/UTC 일관 유지)
@@ -65,7 +65,7 @@ model FridgeItem {
 ```
 
 ### 허용 상수 값
-- `zone`: `'FRIDGE'` | `'FREEZER'` | `'DOOR'`
+- `zone`: `'FRIDGE'` | `'FREEZER'`
 - `status`: `'STORED'` | `'CONSUMED'` | `'DISCARDED'`
 
 ---
@@ -97,7 +97,7 @@ Base URL: `/api` (모든 요청은 `/auth/verify` 제외 `x-access-code` 헤더 
      ```text
      [공용 냉장고 유통기한 알림]
      - [D-0] 우유 (민수, 냉장)
-     - [D-1] 두부 2개 (지현, 문쪽/공용)
+     - [D-1] 두부 2개 (지현, 냉동/공용)
      ```
 2. **발송 어댑터 구조**:
    - `GET /api/alerts/daily-summary`: 메신저봇R 등 외부 안드로이드 봇이 폴링해서 단톡방에 전송할 수 있도록 텍스트/JSON 반환
@@ -123,7 +123,7 @@ Base URL: `/api` (모든 요청은 `/auth/verify` 제외 `x-access-code` 헤더 
 - [ ] **입장 화면**: 공용 코드 입력 → 본인 이름 선택(또는 신규 추가) → `localStorage` 저장
 - [ ] **메인 대시보드 (모바일 퍼스트)**:
   - 상단 임박 품목 요약 배너 (D-2 이하 건수)
-  - 구역 탭 필터: `전체` / `냉장` / `냉동` / `문쪽` + `내 것만 보기` 토글
+  - 구역 탭 필터: `전체` / `냉장` / `냉동` + `내 것만 보기` 토글
   - 품목 리스트 카드: `[D-Day]` 배지, 품목명, 수량, `[공용]` 배지, 소유자 컬러 배지, 원클릭 `소비 완료` 버튼
   - 우측 하단 `+` 플로팅 액션 버튼 (FAB)
 - [ ] **빠른 등록 바텀시트/모달**:
