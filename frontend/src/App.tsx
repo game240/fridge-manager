@@ -70,7 +70,7 @@ function Entry({
     }
   }
   return (
-    <main className="entry">
+    <main className="entry min-h-screen mx-auto">
       <div className="brand-mark">
         <Refrigerator size={26} />
       </div>
@@ -460,7 +460,7 @@ function Dashboard({
     load();
   }
   return (
-    <main className="app-shell">
+    <main className="app-shell relative min-h-screen mx-auto">
       <header>
         <div className="header-title">
           <span className="logo">
