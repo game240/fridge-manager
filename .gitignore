@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.env
+*.db
+*.db-journal
+frontend/dist/
+backend/data/*
+!backend/data/.gitkeep
+

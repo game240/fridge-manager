@@ -1,0 +1,16 @@
+{
+  "name": "fridge-manager",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "build": "pnpm --filter fridge-manager-backend build && pnpm --filter fridge-manager-frontend build",
+    "test": "pnpm --filter fridge-manager-backend test",
+    "lint": "pnpm --filter fridge-manager-backend lint && pnpm --filter fridge-manager-frontend lint",
+    "format": "pnpm --filter fridge-manager-frontend format",
+    "format:check": "pnpm --filter fridge-manager-frontend format:check"
+  },
+  "devDependencies": {
+    "eslint-config-prettier": "^10.1.8"
+  }
+}
+
