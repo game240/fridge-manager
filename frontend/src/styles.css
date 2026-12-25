@@ -297,6 +297,7 @@ header {
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 3px 12px #173e3505;
+  cursor: pointer;
 }
 .item-main {
   gap: 12px;
@@ -447,6 +448,35 @@ header {
   flex: 1;
   min-height: 44px;
 }
+.item-detail-modal {
+  padding-bottom: 22px;
+}
+.detail-list {
+  display: grid;
+  gap: 0;
+  margin: 4px 0 22px;
+  border-top: 1px solid #e3ebe6;
+}
+.detail-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e3ebe6;
+}
+.detail-list span {
+  color: #89968f;
+  font-size: 13px;
+}
+.detail-list strong {
+  color: #315e50;
+  font-size: 14px;
+  text-align: right;
+}
+.detail-list .detail-overdue {
+  color: #c44545;
+}
 .sheet {
   width: min(560px, 100%);
   max-height: 92vh;
@@ -455,6 +485,22 @@ header {
   border-radius: 24px 24px 0 0;
   background: #fbfcfa;
   box-shadow: 0 -10px 35px #173e351c;
+}
+.edit-sheet {
+  display: grid;
+  gap: 16px;
+}
+.edit-sheet .sheet-head {
+  margin-bottom: 0;
+}
+.edit-sheet .split {
+  margin-top: 0;
+}
+.edit-sheet .error {
+  margin: 0;
+}
+.edit-sheet .confirmation-actions {
+  margin-top: 0;
 }
 .sheet-head {
   justify-content: space-between;
@@ -519,33 +565,52 @@ header {
 .stepper strong {
   font-size: 14px;
 }
-.shared-toggle {
+.shared-switch {
   display: flex;
   align-items: center;
-  gap: 9px;
+  justify-content: space-between;
   width: 100%;
-  margin: 18px 0;
+  margin: 0;
   padding: 13px;
   border: 1px solid #dce5e0;
   border-radius: 12px;
   background: #fff;
   color: #60736a;
   font-size: 13px;
-  text-align: left;
 }
-.shared-toggle i {
-  width: 34px;
-  height: 20px;
-  margin-left: auto;
-  border-radius: 20px;
+.ui-switch {
+  display: flex;
+  align-items: center;
+  width: 40px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 999px;
   background: #dce5e0;
+  transition: background 160ms ease;
+  cursor: pointer;
+  outline: none;
 }
-.shared-toggle.selected {
+.ui-switch[data-state='checked'] {
+  background: #4c9b7b;
+}
+.ui-switch:focus-visible {
+  outline: 2px solid #73a893;
+  outline-offset: 2px;
+}
+.ui-switch-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #173e3526;
+  transition: transform 160ms ease;
+}
+.ui-switch[data-state='checked'] .ui-switch-thumb {
+  transform: translateX(16px);
+}
+.shared-switch:has(.ui-switch[data-state='checked']) {
   border-color: #9bcab5;
   color: #31755e;
-}
-.shared-toggle.selected i {
-  background: #4c9b7b;
 }
 @media (min-width: 700px) {
   .entry {

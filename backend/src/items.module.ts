@@ -13,6 +13,7 @@ class CreateItemDto {
   @IsInt() @IsPositive() userId!: number;
 }
 class UpdateItemDto {
+  @IsOptional() @IsString() @MinLength(1) @MaxLength(80) name?: string;
   @IsOptional() @IsInt() @IsPositive() quantity?: number;
   @IsOptional() @IsString() expiryDate?: string;
   @IsOptional() @IsIn(STATUSES) status?: string;
@@ -37,6 +38,7 @@ class ItemsController {
   }
   @Patch(':id') update(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateItemDto) {
     const data: Record<string, unknown> = { ...body };
+    if (body.name) data.name = body.name.trim();
     if (body.expiryDate) data.expiryDate = parseKstDate(body.expiryDate);
     return this.prisma.fridgeItem.update({ where: { id }, data, include: { user: true } });
   }

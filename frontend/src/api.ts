@@ -15,6 +15,10 @@ export type Item = {
   userId: number;
   user: User;
 };
+export type UpdateItemPayload = Partial<Pick<Item, 'quantity' | 'isShared' | 'zone'>> & {
+  name?: string;
+  expiryDate?: string;
+};
 export const session = {
   get: () => {
     try {
@@ -69,6 +73,6 @@ export const api = {
   items: (params: string) => request<Item[]>(`/items${params}`),
   createItem: (data: unknown) =>
     request<Item>('/items', { method: 'POST', body: JSON.stringify(data) }),
-  updateItem: (id: number, data: unknown) =>
+  updateItem: (id: number, data: UpdateItemPayload | { status: 'CONSUMED' | 'DISCARDED' }) =>
     request<Item>(`/items/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
 };
