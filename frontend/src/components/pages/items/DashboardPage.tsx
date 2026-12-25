@@ -61,7 +61,7 @@ export function DashboardPage({
             <Refrigerator size={20} />
           </span>
           <div className="min-w-0">
-            <h1 className="m-0 max-w-[320px] text-2xl font-extrabold leading-[1.15] tracking-[-0.07em] text-[#173e35]">
+            <h1 className="m-0 max-w-[320px] text-2xl font-extrabold leading-[1.15] tracking-[-0.01em] text-[#173e35] whitespace-nowrap">
               공용 냉장고 반출입 관리 체계
             </h1>
           </div>
