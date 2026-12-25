@@ -387,6 +387,43 @@ header {
   background: #153b3229;
   z-index: 2;
 }
+.confirmation-scrim {
+  align-items: center;
+  padding: 20px;
+}
+.confirmation-modal {
+  width: min(400px, 100%);
+  padding: 26px 22px 22px;
+  border-radius: 22px;
+  background: #fbfcfa;
+  box-shadow: 0 18px 45px #173e3533;
+}
+.confirmation-modal h2 {
+  margin: 8px 0 10px;
+  color: #173e35;
+  font-size: 24px;
+  letter-spacing: -0.06em;
+}
+.confirmation-copy {
+  margin: 0;
+  color: #718079;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.confirmation-copy strong {
+  display: block;
+  margin-top: 8px;
+  color: #315e50;
+}
+.confirmation-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+}
+.confirmation-button {
+  flex: 1;
+  min-height: 44px;
+}
 .sheet {
   width: min(560px, 100%);
   max-height: 92vh;

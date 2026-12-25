@@ -242,6 +242,7 @@ function Dashboard({
   const [zone, setZone] = useState<keyof typeof zoneLabels>('ALL');
   const [mine, setMine] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [consumingItem, setConsumingItem] = useState<Item | null>(null);
   const [loading, setLoading] = useState(true);
   async function load() {
     setLoading(true);
@@ -261,8 +262,12 @@ function Dashboard({
     () => items.filter((item) => dayDiff(item.expiryDate) <= 2).length,
     [items],
   );
-  async function consume(id: number) {
-    await api.updateItem(id, { status: 'CONSUMED' });
+  async function confirmConsume() {
+    if (!consumingItem) {
+      return;
+    }
+    await api.updateItem(consumingItem.id, { status: 'CONSUMED' });
+    setConsumingItem(null);
     load();
   }
   return (
@@ -341,7 +346,7 @@ function Dashboard({
                   </div>
                 </div>
               </div>
-              <button className="consume" onClick={() => consume(item.id)}>
+              <button className="consume" onClick={() => setConsumingItem(item)}>
                 <Check size={16} /> 먹었어요
               </button>
             </article>
@@ -353,6 +358,34 @@ function Dashboard({
       </button>
       {adding && (
         <AddItem userId={current.userId} onClose={() => setAdding(false)} onAdded={load} />
+      )}
+      {consumingItem && (
+        <div className="scrim confirmation-scrim" onClick={() => setConsumingItem(null)}>
+          <section
+            className="confirmation-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="consume-confirmation-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="consume-confirmation-title">먹은 음식으로 처리할까요?</h2>
+            <p className="confirmation-copy">
+              다음 품목이 보관 목록에서 사라집니다.
+              <strong>{consumingItem.name}</strong>
+            </p>
+            <div className="confirmation-actions">
+              <button
+                className="secondary confirmation-button"
+                onClick={() => setConsumingItem(null)}
+              >
+                취소
+              </button>
+              <button className="primary confirmation-button" onClick={confirmConsume}>
+                네, 먹었어요
+              </button>
+            </div>
+          </section>
+        </div>
       )}
     </main>
   );
