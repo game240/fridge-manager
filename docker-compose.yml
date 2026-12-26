@@ -7,7 +7,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-file:/app/data/fridge.db}
       ACCESS_CODE: ${ACCESS_CODE:-change-me}
       PORT: 3000
-      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:3000,http://localhost:5173}
       TZ: Asia/Seoul
     volumes:
       - ./data:/app/data

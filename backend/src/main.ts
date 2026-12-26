@@ -9,7 +9,12 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
   app.setGlobalPrefix('api');
-  app.enableCors({ origin: config.get<string>('FRONTEND_ORIGIN', 'http://localhost:5173') });
+  const frontendOrigins = config
+    .get<string>('FRONTEND_ORIGINS', config.get<string>('FRONTEND_ORIGIN', 'http://localhost:5173'))
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  app.enableCors({ origin: frontendOrigins });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalGuards(new AccessCodeGuard(app.get(Reflector), config));
   await app.listen(config.get<number>('PORT', 3000));
