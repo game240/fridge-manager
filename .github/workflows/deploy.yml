@@ -35,16 +35,12 @@ jobs:
           pnpm build
 
       - name: Install cloudflared and configure SSH
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
-          mkdir -p "$HOME/.local/bin" "$HOME/.ssh"
-          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
-            -o "$HOME/.local/bin/cloudflared"
-          chmod +x "$HOME/.local/bin/cloudflared"
-          python3 -c 'import os; key = os.environ["SSH_PRIVATE_KEY"].replace("\\n", "\n").replace("\\r", ""); open(os.path.expanduser("~/.ssh/id_ed25519"), "w").write(key)'
-          chmod 600 "$HOME/.ssh/id_ed25519"
-          ssh-keygen -y -f "$HOME/.ssh/id_ed25519" > /dev/null
+          mkdir -p ~/.local/bin ~/.ssh
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o ~/.local/bin/cloudflared
+          chmod +x ~/.local/bin/cloudflared
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
           cat > "$HOME/.ssh/config" <<EOF
           Host fridge-manager-host
             HostName ${{ secrets.SSH_HOST }}
