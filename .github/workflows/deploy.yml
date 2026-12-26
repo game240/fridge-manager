@@ -66,4 +66,12 @@ jobs:
             --exclude='dist/' \
             --exclude='**/dist/' \
             ./ fridge-manager-host:"$DEPLOY_PATH/"
-          ssh fridge-manager-host "cd '$DEPLOY_PATH' && docker compose up -d --build && docker compose ps && curl --fail http://localhost:3100/api/health"
+          ssh fridge-manager-host "cd '$DEPLOY_PATH' && docker compose up -d --build && docker compose ps"
+          for attempt in {1..12}; do
+            if ssh fridge-manager-host "curl --fail --silent --show-error http://localhost:3100/api/health"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          ssh fridge-manager-host "cd '$DEPLOY_PATH' && docker compose logs --tail=100 fridge-manager"
+          exit 1
