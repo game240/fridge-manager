@@ -64,6 +64,8 @@ ingress:
 
 The workflow does not upload `.env` or `data/`, so the access code and SQLite database remain on the mini PC.
 
+Paste the complete contents of the deployment private key into `SSH_PRIVATE_KEY`, including the `BEGIN OPENSSH PRIVATE KEY` and `END OPENSSH PRIVATE KEY` lines. Keep the original line breaks. Do not paste the `.pub` file.
+
 ## Backup
 
 Stop the service before copying `data/fridge.db` to a backup location. Restore by replacing that file while the service is stopped.
