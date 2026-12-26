@@ -1,0 +1,68 @@
+name: Deploy Fridge Manager
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify project
+        run: |
+          pnpm format:check
+          pnpm lint
+          pnpm build
+
+      - name: Install cloudflared and configure SSH
+        run: |
+          mkdir -p "$HOME/.local/bin" "$HOME/.ssh"
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
+            -o "$HOME/.local/bin/cloudflared"
+          chmod +x "$HOME/.local/bin/cloudflared"
+          printf '%s' '${{ secrets.SSH_PRIVATE_KEY }}' > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          cat > "$HOME/.ssh/config" <<EOF
+          Host fridge-manager-host
+            HostName ${{ secrets.SSH_HOST }}
+            User ${{ secrets.SSH_USER }}
+            IdentityFile $HOME/.ssh/id_ed25519
+            ProxyCommand $HOME/.local/bin/cloudflared access ssh --hostname %h --id ${{ secrets.CF_ACCESS_CLIENT_ID }} --secret ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+            StrictHostKeyChecking no
+          EOF
+          chmod 600 "$HOME/.ssh/config"
+
+      - name: Upload source and restart Docker service
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          test -n "$DEPLOY_PATH"
+          ssh fridge-manager-host "mkdir -p '$DEPLOY_PATH/data'"
+          rsync -az --delete \
+            --exclude='.git/' \
+            --exclude='.env' \
+            --exclude='data/' \
+            --exclude='node_modules/' \
+            --exclude='**/node_modules/' \
+            --exclude='dist/' \
+            --exclude='**/dist/' \
+            ./ fridge-manager-host:"$DEPLOY_PATH/"
+          ssh fridge-manager-host "cd '$DEPLOY_PATH' && docker compose up -d --build && docker compose ps && curl --fail http://localhost:3100/api/health"

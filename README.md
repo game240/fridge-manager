@@ -27,6 +27,43 @@ pnpm --filter fridge-manager-backend prisma:seed
 
 Set `ACCESS_CODE` in the environment, then run `docker compose up --build`. SQLite is persisted in `./data/fridge.db`.
 
+## GitHub Actions deployment
+
+The `main` branch workflow verifies the project, uploads the source to the mini PC through Cloudflare Access SSH, and rebuilds the Docker Compose service. The mini PC keeps its local `.env` and `data/` directory during deployment.
+
+Add these GitHub Actions secrets before enabling deployment.
+
+```text
+SSH_HOST
+SSH_USER
+SSH_PRIVATE_KEY
+CF_ACCESS_CLIENT_ID
+CF_ACCESS_CLIENT_SECRET
+DEPLOY_PATH
+```
+
+Set `DEPLOY_PATH` to the real project path on the mini PC, for example `/home/cjh64866/projects/fridge-manager`.
+
+The mini PC `.env` should contain the production port and origins.
+
+```env
+PORT=3100
+ACCESS_CODE=replace-with-a-private-code
+DATABASE_URL=file:/app/data/fridge.db
+FRONTEND_ORIGINS=https://fridge.game24.dev,http://localhost:3100,http://localhost:5173
+```
+
+Configure the Cloudflare Tunnel on the mini PC to forward the subdomain to port `3100`.
+
+```yaml
+ingress:
+  - hostname: fridge.game24.dev
+    service: http://localhost:3100
+  - service: http_status:404
+```
+
+The workflow does not upload `.env` or `data/`, so the access code and SQLite database remain on the mini PC.
+
 ## Backup
 
 Stop the service before copying `data/fridge.db` to a backup location. Restore by replacing that file while the service is stopped.

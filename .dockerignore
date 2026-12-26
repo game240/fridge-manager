@@ -1,0 +1,15 @@
+.git
+.github
+.env
+node_modules
+**/node_modules
+dist
+**/dist
+coverage
+data
+backend/data
+*.db
+*.db-journal
+*.tsbuildinfo
+README.md
+docs
