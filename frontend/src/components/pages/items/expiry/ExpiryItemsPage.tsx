@@ -90,7 +90,7 @@ export function ExpiryItemsPage({
           <button
             key={filter}
             className={cn(
-              'min-h-10 rounded-lg text-[12px] font-semibold text-[#586a61] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-inset',
+              'min-h-10 rounded-lg text-[14px] font-semibold text-[#586a61] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-inset',
               state === filter && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
             )}
             onClick={() => setState(filter)}
@@ -153,7 +153,7 @@ export function ExpiryItemsPage({
               </div>
               <button
                 className={cn(
-                  'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border px-[9px] py-2 text-[11px] font-medium',
+                  'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border px-[9px] py-2 text-[14px] font-medium',
                   state === 'overdue'
                     ? 'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]'
                     : 'border-[#dce9e2] bg-[#f7fbf8] text-[#4b8975]',

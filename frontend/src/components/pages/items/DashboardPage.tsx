@@ -216,7 +216,7 @@ export function DashboardPage({
         <div className="mt-[25px] flex h-11 gap-1 rounded-xl bg-[#e6ece8] p-1">
           <button
             className={cn(
-              'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[12px] font-bold text-[#586a61]',
+              'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[14px] font-bold text-[#586a61]',
               view === 'stored' &&
                 'bg-white font-semibold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
             )}
@@ -226,7 +226,7 @@ export function DashboardPage({
           </button>
           <button
             className={cn(
-              'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[12px] font-bold text-[#586a61]',
+              'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[14px] font-bold text-[#586a61]',
               view === 'history' &&
                 'bg-white font-semibold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
             )}
@@ -256,7 +256,7 @@ export function DashboardPage({
                   <button
                     key={key}
                     className={cn(
-                      'flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-transparent px-[11px] text-[12px] font-semibold text-[#586a61]',
+                      'flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-transparent px-[11px] text-[14px] font-semibold text-[#586a61]',
                       zone === key &&
                         'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
                     )}
@@ -270,7 +270,7 @@ export function DashboardPage({
             </div>
             <button
               className={cn(
-                'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#dce5e0] bg-transparent px-2 py-1.5 text-[11px] font-semibold text-[#586a61]',
+                'flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-[#dce5e0] bg-transparent px-2 py-1.5 text-[14px] font-semibold text-[#586a61]',
                 mine && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
               )}
               onClick={() => setMine(!mine)}
@@ -334,7 +334,7 @@ export function DashboardPage({
                   </div>
                   <button
                     className={cn(
-                      'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[11px] font-medium text-[#4b8975]',
+                      'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[14px] font-medium text-[#4b8975]',
                       expiryState(item.expiryDate) === 'overdue' &&
                         'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]',
                     )}
@@ -357,7 +357,7 @@ export function DashboardPage({
             <span>소비 기록</span>
             <button
               className={cn(
-                'rounded-lg border border-[#dce5e0] bg-transparent px-[11px] py-2 text-[12px] font-semibold text-[#586a61]',
+                'flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-[#dce5e0] bg-transparent px-2 py-1.5 text-[14px] font-semibold text-[#586a61]',
                 mine && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
               )}
               onClick={() => setMine(!mine)}
