@@ -144,24 +144,27 @@ export function DashboardPage({
             </h1>
           </div>
         </div>
-        <button
-          className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-transparent text-[#687a72]"
-          onClick={onLogout}
-        >
-          <LogOut size={18} />
-        </button>
       </header>
+      <section className="mx-0.5 mb-[22px] mt-[38px] flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="break-words">안녕하세요, {current.userName}님</p>
+          <h2>냉장고를 살펴볼까요?</h2>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="grid h-[42px] w-[42px] place-items-center rounded-full bg-[#4a8d75] font-bold text-white">
+            {current.userName[0]}
+          </div>
+          <button
+            className="grid h-[38px] w-[38px] place-items-center rounded-[11px] bg-transparent text-[#687a72] transition-colors hover:bg-[#eef4f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2"
+            onClick={onLogout}
+            aria-label="로그아웃"
+          >
+            <LogOut size={18} />
+          </button>
+        </div>
+      </section>
       {view !== 'expiry' && (
         <>
-          <section className="mx-0.5 mb-[22px] mt-[38px] flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="break-words">안녕하세요, {current.userName}님</p>
-              <h2>냉장고를 살펴볼까요?</h2>
-            </div>
-            <div className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-[#4a8d75] font-bold text-white">
-              {current.userName[0]}
-            </div>
-          </section>
           {overdueCount > 0 ? (
             <button
               type="button"
