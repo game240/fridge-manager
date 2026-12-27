@@ -40,7 +40,7 @@ export function DateField({
           id={id}
           type="button"
           className={cn(
-            'flex h-12 w-full items-center justify-between rounded-xl border border-[#dce5e0] bg-white px-3.5 text-left text-sm text-[#17212b] shadow-sm transition-colors hover:border-[#b9d0c5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
+            'flex h-12 w-full items-center justify-between rounded-xl border border-[#dce5e0] bg-white px-3.5 text-left text-sm font-medium text-[#17212b] shadow-sm transition-colors hover:border-[#b9d0c5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
             !value && 'text-[#a3b0aa]',
           )}
           aria-label={label}

@@ -154,7 +154,7 @@ export function DashboardPage({
         </div>
         <div className="min-w-0 flex-1">
           <strong>기한이 지난 음식이 {overdueCount}개 있어요</strong>
-          <p>
+          <p className="font-medium">
             {expiringCount > 0
               ? `곧 만료되는 음식도 ${expiringCount}개 있어요`
               : '먼저 확인해 주세요'}
@@ -174,7 +174,7 @@ export function DashboardPage({
         </div>
         <div className="min-w-0 flex-1">
           <strong>곧 만료되는 음식이 {expiringCount}개 있어요</strong>
-          <p>오늘부터 먼저 먹어보세요</p>
+          <p className="font-medium">오늘부터 먼저 먹어보세요</p>
         </div>
         <span aria-hidden="true">›</span>
       </button>
@@ -195,7 +195,7 @@ export function DashboardPage({
       </header>
       <section className="mx-0.5 mb-[22px] mt-[38px] flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="break-words">안녕하세요, {current.userName}님</p>
+          <p className="break-words font-medium">안녕하세요, {current.userName}님</p>
           <h2>냉장고를 살펴볼까요?</h2>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -216,8 +216,9 @@ export function DashboardPage({
         <div className="mt-[25px] flex h-11 gap-1 rounded-xl bg-[#e6ece8] p-1">
           <button
             className={cn(
-              'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[12px] text-[#586a61]',
-              view === 'stored' && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
+              'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[12px] font-bold text-[#586a61]',
+              view === 'stored' &&
+                'bg-white font-semibold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
             )}
             onClick={() => setView('stored')}
           >
@@ -225,9 +226,9 @@ export function DashboardPage({
           </button>
           <button
             className={cn(
-              'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[12px] text-[#586a61]',
+              'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[12px] font-bold text-[#586a61]',
               view === 'history' &&
-                'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
+                'bg-white font-semibold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
             )}
             onClick={() => setView('history')}
           >
@@ -255,7 +256,7 @@ export function DashboardPage({
                   <button
                     key={key}
                     className={cn(
-                      'flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-transparent px-[11px] text-[12px] text-[#586a61]',
+                      'flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-transparent px-[11px] text-[12px] font-semibold text-[#586a61]',
                       zone === key &&
                         'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
                     )}
@@ -269,7 +270,7 @@ export function DashboardPage({
             </div>
             <button
               className={cn(
-                'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#dce5e0] bg-transparent px-2 py-1.5 text-[11px] text-[#586a61]',
+                'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#dce5e0] bg-transparent px-2 py-1.5 text-[11px] font-semibold text-[#586a61]',
                 mine && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
               )}
               onClick={() => setMine(!mine)}
@@ -278,7 +279,7 @@ export function DashboardPage({
               내 것만
             </button>
           </div>
-          <div className="mx-0.5 mb-3 mt-4 flex items-center justify-between text-[12px] text-[#586a61]">
+          <div className="mx-0.5 mb-3 mt-4 flex items-center justify-between text-[12px] font-medium text-[#586a61]">
             <span>
               {mine ? '내 것만 · ' : ''}
               {zoneLabels[zone]} 보관 중
@@ -286,13 +287,13 @@ export function DashboardPage({
             <strong>{items.length}개</strong>
           </div>
           {loading ? (
-            <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#586a61]">
+            <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] font-medium text-[#586a61]">
               냉장고를 확인하는 중...
             </div>
           ) : loadError ? (
             <RequestErrorState message={loadError} onRetry={load} />
           ) : items.length === 0 ? (
-            <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#586a61]">
+            <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] font-medium text-[#586a61]">
               아직 보관 중인 음식이 없어요
             </div>
           ) : (
@@ -319,9 +320,9 @@ export function DashboardPage({
                     </span>
                     <div className="min-w-0">
                       <h3 className="break-words">
-                        {item.name} <small>× {item.quantity}개 남음</small>
+                        {item.name} <small className="font-medium">× {item.quantity}개 남음</small>
                       </h3>
-                      <div className="flex items-center gap-[5px] text-[11px] text-[#586a61]">
+                      <div className="flex items-center gap-[5px] text-[11px] font-medium text-[#586a61]">
                         <span
                           className="h-[7px] w-[7px] rounded-full"
                           style={{ backgroundColor: item.user.colorCode }}
@@ -333,7 +334,7 @@ export function DashboardPage({
                   </div>
                   <button
                     className={cn(
-                      'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[11px] text-[#4b8975]',
+                      'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[11px] font-medium text-[#4b8975]',
                       expiryState(item.expiryDate) === 'overdue' &&
                         'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]',
                     )}
@@ -352,11 +353,11 @@ export function DashboardPage({
         </>
       ) : (
         <>
-          <div className="mt-3 flex items-center justify-between text-[12px] text-[#586a61]">
+          <div className="mt-3 flex items-center justify-between text-[12px] font-medium text-[#586a61]">
             <span>소비 기록</span>
             <button
               className={cn(
-                'rounded-lg border border-[#dce5e0] bg-transparent px-[11px] py-2 text-[12px] text-[#586a61]',
+                'rounded-lg border border-[#dce5e0] bg-transparent px-[11px] py-2 text-[12px] font-semibold text-[#586a61]',
                 mine && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
               )}
               onClick={() => setMine(!mine)}
@@ -365,13 +366,13 @@ export function DashboardPage({
             </button>
           </div>
           {historyLoading ? (
-            <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#586a61]">
+            <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] font-medium text-[#586a61]">
               소비 기록을 확인하는 중...
             </div>
           ) : historyError ? (
             <RequestErrorState message={historyError} onRetry={loadHistory} />
           ) : history.length === 0 ? (
-            <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#586a61]">
+            <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] font-medium text-[#586a61]">
               아직 소비 기록이 없어요
             </div>
           ) : (
@@ -384,9 +385,10 @@ export function DashboardPage({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="break-words">
-                        {entry.item.name} <small>× {entry.quantity}개</small>
+                        {entry.item.name}{' '}
+                        <small className="font-medium">× {entry.quantity}개</small>
                       </h3>
-                      <div className="mt-1 flex flex-wrap items-center gap-[5px] text-[11px] text-[#586a61]">
+                      <div className="mt-1 flex flex-wrap items-center gap-[5px] text-[11px] font-medium text-[#586a61]">
                         <span
                           className="h-[7px] w-[7px] rounded-full"
                           style={{ backgroundColor: entry.user.colorCode }}
@@ -406,7 +408,7 @@ export function DashboardPage({
                       {entry.action === 'CONSUMED' ? '소비' : '폐기'}
                     </span>
                   </div>
-                  <p className="m-0 mt-3 text-[12px] text-[#586a61]">
+                  <p className="m-0 mt-3 text-[12px] font-medium text-[#586a61]">
                     처리 후 {entry.remainingQuantity}개 남음
                   </p>
                 </article>
@@ -467,13 +469,13 @@ export function DashboardPage({
                 ? '버린 음식으로 처리할까요?'
                 : '먹은 음식으로 처리할까요?'}
             </h2>
-            <p className="m-0 text-[14px] leading-[1.6] text-[#586a61]">
+            <p className="m-0 text-[14px] font-medium leading-[1.6] text-[#586a61]">
               {actionItem.name}의 남은 수량은 {actionItem.quantity}개입니다.
               <br />
               {current.userName}님이 처리한 수량을 기록합니다.
             </p>
             <div className="mt-5 rounded-xl border border-[#e3ebe6] bg-white p-3.5">
-              <div className="flex items-center justify-between text-[12px] text-[#586a61]">
+              <div className="flex items-center justify-between text-[12px] font-medium text-[#586a61]">
                 <span>처리할 수량</span>
                 <strong className="text-[#173e35]">최대 {actionItem.quantity}개</strong>
               </div>

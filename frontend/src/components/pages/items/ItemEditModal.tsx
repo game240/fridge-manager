@@ -75,19 +75,19 @@ export function ItemEditModal({
             <X />
           </button>
         </div>
-        <label className="grid gap-2">
+        <label className="grid gap-2 font-medium">
           품목명
           <Input value={name} onChange={(event) => setName(event.target.value)} />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <label className="grid gap-2">
+          <label className="grid gap-2 font-medium">
             보관 위치
             <Select value={zone} onChange={(event) => setZone(event.target.value as Item['zone'])}>
               <option value="FRIDGE">냉장</option>
               <option value="FREEZER">냉동</option>
             </Select>
           </label>
-          <label className="grid gap-2">
+          <label className="grid gap-2 font-medium">
             수량
             <div className="flex h-[47px] items-center justify-between rounded-xl border border-[#dce5e0] bg-white p-1">
               <button
@@ -108,7 +108,7 @@ export function ItemEditModal({
             </div>
           </label>
         </div>
-        <label className="grid gap-2">
+        <label className="grid gap-2 font-medium">
           유통기한
           <DateField value={expiryDate} label="유통기한" onChange={setExpiryDate} />
         </label>

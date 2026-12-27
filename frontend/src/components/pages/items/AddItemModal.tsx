@@ -72,7 +72,7 @@ export function AddItem({
             <X />
           </button>
         </div>
-        <label className="grid gap-2">
+        <label className="grid gap-2 font-medium">
           무엇을 넣었나요?
           <Input
             autoFocus
@@ -86,7 +86,7 @@ export function AddItem({
             <button
               key={value}
               className={cn(
-                'min-h-10 rounded-[10px] border border-[#dce5e0] bg-white px-3 py-2 text-[12px] text-[#586a61] transition-colors hover:border-[#b9d0c5] hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
+                'min-h-10 rounded-[10px] border border-[#dce5e0] bg-white px-3 py-2 text-[12px] font-medium text-[#586a61] transition-colors hover:border-[#b9d0c5] hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
                 name === value && 'border-[#9bcab5] bg-[#e8f1ed] font-bold text-[#31755e]',
               )}
               onClick={() => setName(value)}
@@ -95,7 +95,7 @@ export function AddItem({
             </button>
           ))}
         </div>
-        <label className="grid gap-2">
+        <label className="grid gap-2 font-medium">
           유통기한
           <div className="grid grid-cols-4 gap-2">
             {[
@@ -107,7 +107,7 @@ export function AddItem({
               <button
                 key={String(days)}
                 className={cn(
-                  'min-h-10 w-full rounded-[10px] border border-[#dce5e0] bg-white px-2 py-2 text-[12px] text-[#586a61] transition-colors hover:border-[#b9d0c5] hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
+                  'min-h-10 w-full rounded-[10px] border border-[#dce5e0] bg-white px-2 py-2 text-[12px] font-medium text-[#586a61] transition-colors hover:border-[#b9d0c5] hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
                   expiryDate === dateAfter(Number(days)) &&
                     'border-[#9bcab5] bg-[#e8f1ed] font-bold text-[#31755e]',
                 )}
@@ -120,14 +120,14 @@ export function AddItem({
           <DateField value={expiryDate} label="유통기한" onChange={setExpiryDate} />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <label className="grid gap-2">
+          <label className="grid gap-2 font-medium">
             보관 위치
             <Select value={zone} onChange={(event) => setZone(event.target.value)}>
               <option value="FRIDGE">냉장</option>
               <option value="FREEZER">냉동</option>
             </Select>
           </label>
-          <label className="grid gap-2">
+          <label className="grid gap-2 font-medium">
             수량
             <div className="flex h-[47px] items-center justify-between rounded-xl border border-[#dce5e0] bg-white p-1">
               <button

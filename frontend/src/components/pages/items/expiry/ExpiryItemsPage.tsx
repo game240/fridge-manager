@@ -82,15 +82,15 @@ export function ExpiryItemsPage({
         <div className="min-w-0 flex-1">
           <h2 className="m-0 break-words text-xl font-extrabold text-[#173e35]">{labels.title}</h2>
         </div>
-        <strong className="mr-1 shrink-0 text-sm text-[#36564b]">{count}개</strong>
+        <strong className="mr-1 shrink-0 text-sm font-semibold text-[#36564b]">{count}개</strong>
       </header>
-      <p className="m-0 mt-2 text-[13px] text-[#586a61]">{labels.description}</p>
+      <p className="m-0 mt-2 text-[13px] font-medium text-[#586a61]">{labels.description}</p>
       <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl bg-[#e6ece8] p-1">
         {(['overdue', 'expiring'] as const).map((filter) => (
           <button
             key={filter}
             className={cn(
-              'min-h-10 rounded-lg text-[12px] text-[#586a61] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-inset',
+              'min-h-10 rounded-lg text-[12px] font-semibold text-[#586a61] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-inset',
               state === filter && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
             )}
             onClick={() => setState(filter)}
@@ -101,7 +101,7 @@ export function ExpiryItemsPage({
         ))}
       </div>
       {loading ? (
-        <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#586a61]">
+        <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] font-medium text-[#586a61]">
           유통기한 목록을 확인하는 중...
         </div>
       ) : error ? (
@@ -139,9 +139,9 @@ export function ExpiryItemsPage({
                 </span>
                 <div className="min-w-0">
                   <h3 className="break-words">
-                    {item.name} <small>× {item.quantity}개 남음</small>
+                    {item.name} <small className="font-medium">× {item.quantity}개 남음</small>
                   </h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-[5px] text-[11px] text-[#586a61]">
+                  <div className="mt-1 flex flex-wrap items-center gap-[5px] text-[11px] font-medium text-[#586a61]">
                     <span
                       className="h-[7px] w-[7px] rounded-full"
                       style={{ backgroundColor: item.user.colorCode }}
@@ -153,7 +153,7 @@ export function ExpiryItemsPage({
               </div>
               <button
                 className={cn(
-                  'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border px-[9px] py-2 text-[11px]',
+                  'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border px-[9px] py-2 text-[11px] font-medium',
                   state === 'overdue'
                     ? 'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]'
                     : 'border-[#dce9e2] bg-[#f7fbf8] text-[#4b8975]',
