@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { api, Item } from '../../../api';
 import { Input } from '../../atoms/Input';
@@ -6,6 +6,7 @@ import { Select } from '../../atoms/Select';
 import { DateField } from './DateField';
 import { SharedItemSwitch } from './SharedItemSwitch';
 import { useBodyScrollLock } from './useBodyScrollLock';
+import { useModalBehavior } from './useModalBehavior';
 
 export function ItemEditModal({
   item,
@@ -17,6 +18,8 @@ export function ItemEditModal({
   onSaved: (item: Item) => void;
 }) {
   useBodyScrollLock();
+  const modalRef = useRef<HTMLElement>(null);
+  useModalBehavior(modalRef, onClose);
   const [name, setName] = useState(item.name);
   const [quantity, setQuantity] = useState(item.quantity);
   const [expiryDate, setExpiryDate] = useState(item.expiryDate.slice(0, 10));
@@ -54,6 +57,7 @@ export function ItemEditModal({
       onClick={onClose}
     >
       <section
+        ref={modalRef}
         className="grid max-h-[92dvh] w-full max-w-[560px] gap-4 overflow-auto overscroll-contain rounded-t-[24px] bg-[#fbfcfa] px-5 pb-[calc(30px_+_env(safe-area-inset-bottom))] pt-6 shadow-[0_-10px_35px_#173e351c]"
         role="dialog"
         aria-modal="true"

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { api } from '../../../api';
 import { cn } from '../../../utils/cn';
@@ -8,6 +8,7 @@ import { DateField } from './DateField';
 import { dateAfter } from './itemDisplay';
 import { SharedItemSwitch } from './SharedItemSwitch';
 import { useBodyScrollLock } from './useBodyScrollLock';
+import { useModalBehavior } from './useModalBehavior';
 
 const quickNames = ['우유', '계란', '두부', '닭가슴살', '반찬', '김치'];
 
@@ -21,6 +22,8 @@ export function AddItem({
   onAdded: () => void;
 }) {
   useBodyScrollLock();
+  const modalRef = useRef<HTMLElement>(null);
+  useModalBehavior(modalRef, onClose);
   const [name, setName] = useState('');
   const [expiryDate, setExpiryDate] = useState(dateAfter(3));
   const [zone, setZone] = useState('FRIDGE');
@@ -42,7 +45,11 @@ export function AddItem({
       onClick={onClose}
     >
       <section
+        ref={modalRef}
         className="grid max-h-[92dvh] w-full max-w-[560px] gap-4 overflow-auto overscroll-contain rounded-t-[24px] bg-[#fbfcfa] px-5 pb-[calc(30px_+_env(safe-area-inset-bottom))] pt-6 shadow-[0_-10px_35px_#173e351c]"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-item-title"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -50,7 +57,7 @@ export function AddItem({
             <p className="m-0 text-[11px] font-extrabold tracking-[0.14em] text-[#759086]">
               NEW ITEM
             </p>
-            <h2>냉장고에 넣기</h2>
+            <h2 id="add-item-title">냉장고에 넣기</h2>
           </div>
           <button
             className="grid place-items-center w-[38px] h-[38px] rounded-[11px] bg-transparent text-[#687a72]"

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   History as HistoryIcon,
@@ -14,6 +14,7 @@ import { AddItem } from './AddItemModal';
 import { ItemDetailModal } from './ItemDetailModal';
 import { ItemEditModal } from './ItemEditModal';
 import { dday, expiryState, formatDateTime, zoneLabels } from './itemDisplay';
+import { useModalBehavior } from './useModalBehavior';
 
 export function DashboardPage({
   current,
@@ -36,6 +37,8 @@ export function DashboardPage({
   const [historyLoading, setHistoryLoading] = useState(false);
   const [actionQuantity, setActionQuantity] = useState(1);
   const [actionError, setActionError] = useState('');
+  const actionModalRef = useRef<HTMLElement>(null);
+  useModalBehavior(actionModalRef, () => setActionItem(null), Boolean(actionItem));
   async function load() {
     setLoading(true);
     const query = new URLSearchParams();
@@ -360,6 +363,7 @@ export function DashboardPage({
           onClick={() => setActionItem(null)}
         >
           <section
+            ref={actionModalRef}
             className="w-full max-w-[400px] rounded-[22px] bg-[#fbfcfa] p-[26px_22px_22px] shadow-[0_18px_45px_#173e3533]"
             role="dialog"
             aria-modal="true"

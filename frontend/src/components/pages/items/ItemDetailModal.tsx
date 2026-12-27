@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { Item } from '../../../api';
 import { cn } from '../../../utils/cn';
 import { expiryState, formatDate } from './itemDisplay';
+import { useModalBehavior } from './useModalBehavior';
 
 export function ItemDetailModal({
   item,
@@ -13,6 +15,8 @@ export function ItemDetailModal({
   onEdit: () => void;
 }) {
   const state = expiryState(item.expiryDate);
+  const modalRef = useRef<HTMLElement>(null);
+  useModalBehavior(modalRef, onClose);
   const detailRows = [
     { label: '남은 수량', value: `${item.quantity}개` },
     { label: '최초 수량', value: `${item.initialQuantity}개` },
@@ -33,6 +37,7 @@ export function ItemDetailModal({
       onClick={onClose}
     >
       <section
+        ref={modalRef}
         className="w-full max-w-[400px] rounded-[22px] bg-[#fbfcfa] p-[26px_22px_22px] shadow-[0_18px_45px_#173e3533] pb-[22px]"
         role="dialog"
         aria-modal="true"
