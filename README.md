@@ -70,6 +70,72 @@ Paste the complete contents of the deployment private key into `SSH_PRIVATE_KEY`
 
 Stop the service before copying `data/fridge.db` to a backup location. Restore by replacing that file while the service is stopped.
 
+## Production SQLite persistence and editing
+
+Production SQLite data must be stored in the host `data/` directory and mounted into the container at `/app/data`.
+
+Use an absolute database URL in the production `.env` file.
+
+```env
+DATABASE_URL=file:/app/data/fridge.db
+```
+
+Avoid the relative value `file:./data/fridge.db` in production. A relative SQLite path can resolve under the application directory, such as `/app/backend/prisma/data/fridge.db`. That file is inside the container and can be lost when the container is rebuilt or recreated.
+
+### Move an existing container database to persistent storage
+
+Run these commands on the production host during a short maintenance window. Replace `<CONTAINER_ID>` with the running service container ID.
+
+```bash
+cd <DEPLOY_PATH>
+mkdir -p data/backups
+docker compose stop fridge-manager
+
+docker cp <CONTAINER_ID>:/app/backend/prisma/data/fridge.db \
+  "data/backups/fridge.db.before-switch.$(date +%Y%m%d-%H%M%S)"
+docker cp <CONTAINER_ID>:/app/backend/prisma/data/fridge.db data/fridge.db
+
+sqlite3 data/fridge.db 'PRAGMA integrity_check;'
+```
+
+The integrity check must return `ok`. Update the production `.env` to use `file:/app/data/fridge.db`, then recreate the service.
+
+```bash
+docker compose up -d --force-recreate
+docker compose ps
+curl --fail http://localhost:3100/api/health
+```
+
+Confirm that the running container uses the persistent mount.
+
+```bash
+CONTAINER_ID=$(docker compose ps -q fridge-manager)
+docker inspect "$CONTAINER_ID" \
+  --format '{{range .Mounts}}{{println .Source "->" .Destination}}{{end}}'
+docker exec "$CONTAINER_ID" sh -lc \
+  'echo "$DATABASE_URL"; ls -lh /app/data/fridge.db'
+```
+
+### Open the production database with Prisma Studio
+
+Run Prisma Studio from the host with the host path.
+
+```bash
+cd <DEPLOY_PATH>
+DATABASE_URL="file:<DEPLOY_PATH>/data/fridge.db" \
+pnpm exec prisma studio --schema backend/prisma/schema.prisma
+```
+
+When running inside the Selkies container, the host home directory is mounted at `/host-home`.
+
+```bash
+cd /host-home/projects/fridge-manager
+DATABASE_URL="file:/host-home/projects/fridge-manager/data/fridge.db" \
+pnpm exec prisma studio --schema backend/prisma/schema.prisma
+```
+
+Prisma Studio writes changes to the database immediately. Direct edits to `quantity` or `status` do not create `FridgeItemHistory` records. Use the application API for consume and discard actions so the item update and history record remain consistent.
+
 ## Scope
 
 The MVP uses a shared access code and named users. It does not provide individual authentication, image uploads, or external messenger delivery.
