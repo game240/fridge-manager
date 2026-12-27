@@ -7,6 +7,7 @@ import { Select } from '../../atoms/Select';
 import { DateField } from './DateField';
 import { dateAfter } from './itemDisplay';
 import { SharedItemSwitch } from './SharedItemSwitch';
+import { useBodyScrollLock } from './useBodyScrollLock';
 
 const quickNames = ['우유', '계란', '두부', '닭가슴살', '반찬', '김치'];
 
@@ -19,6 +20,7 @@ export function AddItem({
   onClose: () => void;
   onAdded: () => void;
 }) {
+  useBodyScrollLock();
   const [name, setName] = useState('');
   const [expiryDate, setExpiryDate] = useState(dateAfter(3));
   const [zone, setZone] = useState('FRIDGE');
@@ -40,7 +42,7 @@ export function AddItem({
       onClick={onClose}
     >
       <section
-        className="grid w-full max-w-[560px] max-h-[92vh] gap-4 overflow-auto rounded-t-[24px] bg-[#fbfcfa] p-[24px_20px_30px] shadow-[0_-10px_35px_#173e351c]"
+        className="grid max-h-[92dvh] w-full max-w-[560px] gap-4 overflow-auto overscroll-contain rounded-t-[24px] bg-[#fbfcfa] px-5 pb-[calc(30px_+_env(safe-area-inset-bottom))] pt-6 shadow-[0_-10px_35px_#173e351c]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between">

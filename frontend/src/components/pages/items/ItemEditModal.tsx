@@ -5,6 +5,7 @@ import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
 import { DateField } from './DateField';
 import { SharedItemSwitch } from './SharedItemSwitch';
+import { useBodyScrollLock } from './useBodyScrollLock';
 
 export function ItemEditModal({
   item,
@@ -15,6 +16,7 @@ export function ItemEditModal({
   onClose: () => void;
   onSaved: (item: Item) => void;
 }) {
+  useBodyScrollLock();
   const [name, setName] = useState(item.name);
   const [quantity, setQuantity] = useState(item.quantity);
   const [expiryDate, setExpiryDate] = useState(item.expiryDate.slice(0, 10));
@@ -52,7 +54,7 @@ export function ItemEditModal({
       onClick={onClose}
     >
       <section
-        className="w-full max-w-[560px] max-h-[92vh] overflow-auto rounded-t-[24px] bg-[#fbfcfa] p-[24px_20px_30px] shadow-[0_-10px_35px_#173e351c] grid gap-4"
+        className="grid max-h-[92dvh] w-full max-w-[560px] gap-4 overflow-auto overscroll-contain rounded-t-[24px] bg-[#fbfcfa] px-5 pb-[calc(30px_+_env(safe-area-inset-bottom))] pt-6 shadow-[0_-10px_35px_#173e351c]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-item-title"
