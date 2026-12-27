@@ -100,25 +100,25 @@ export function DashboardPage({
           <span className="grid place-items-center w-[38px] h-[38px] rounded-[11px] bg-[#173e35] text-white">
             <Refrigerator size={20} />
           </span>
-          <div className="min-w-0">
-            <h1 className="m-0 max-w-[320px] text-2xl font-extrabold leading-[1.15] tracking-[-0.01em] text-[#173e35] whitespace-nowrap">
+          <div className="min-w-0 flex-1">
+            <h1 className="m-0 max-w-full break-words text-2xl font-extrabold leading-[1.15] tracking-[-0.01em] text-[#173e35]">
               공용 냉장고 반출입 관리 체계
             </h1>
           </div>
         </div>
         <button
-          className="grid place-items-center w-[38px] h-[38px] rounded-[11px] bg-transparent text-[#687a72]"
+          className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-transparent text-[#687a72]"
           onClick={onLogout}
         >
           <LogOut size={18} />
         </button>
       </header>
-      <section className="flex items-center justify-between mx-0.5 mt-[38px] mb-[22px]">
-        <div>
-          <p>안녕하세요, {current.userName}님</p>
+      <section className="mx-0.5 mb-[22px] mt-[38px] flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="break-words">안녕하세요, {current.userName}님</p>
           <h2>냉장고를 살펴볼까요?</h2>
         </div>
-        <div className="grid place-items-center w-[42px] h-[42px] rounded-full bg-[#4a8d75] font-bold text-white">
+        <div className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-[#4a8d75] font-bold text-white">
           {current.userName[0]}
         </div>
       </section>
@@ -221,7 +221,7 @@ export function DashboardPage({
                   key={item.id}
                   onClick={() => setDetailItem(item)}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     <span
                       className={cn(
                         'grid place-items-center w-[43px] h-[43px] shrink-0 rounded-[13px] bg-[#e8f1ed] text-[11px] font-extrabold text-[#40836c]',
@@ -232,8 +232,8 @@ export function DashboardPage({
                     >
                       {dday(item.expiryDate)}
                     </span>
-                    <div>
-                      <h3>
+                    <div className="min-w-0">
+                      <h3 className="break-words">
                         {item.name} <small>× {item.quantity}개 남음</small>
                       </h3>
                       <div className="flex items-center gap-[5px] text-[11px] text-[#89968f]">
@@ -248,7 +248,7 @@ export function DashboardPage({
                   </div>
                   <button
                     className={cn(
-                      'flex items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[11px] text-[#4b8975]',
+                      'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[11px] text-[#4b8975]',
                       expiryState(item.expiryDate) === 'overdue' &&
                         'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]',
                     )}
@@ -295,11 +295,11 @@ export function DashboardPage({
                   key={entry.id}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3>
+                    <div className="min-w-0">
+                      <h3 className="break-words">
                         {entry.item.name} <small>× {entry.quantity}개</small>
                       </h3>
-                      <div className="mt-1 flex items-center gap-[5px] text-[11px] text-[#89968f]">
+                      <div className="mt-1 flex flex-wrap items-center gap-[5px] text-[11px] text-[#89968f]">
                         <span
                           className="h-[7px] w-[7px] rounded-full"
                           style={{ backgroundColor: entry.user.colorCode }}
@@ -308,7 +308,7 @@ export function DashboardPage({
                         {entry.item.isShared && <b>공용</b>}
                       </div>
                     </div>
-                    <span className="rounded-lg bg-[#e8f1ed] px-2 py-1 text-[11px] font-bold text-[#40836c]">
+                    <span className="shrink-0 rounded-lg bg-[#e8f1ed] px-2 py-1 text-[11px] font-bold text-[#40836c]">
                       {entry.action === 'CONSUMED' ? '소비' : '폐기'}
                     </span>
                   </div>

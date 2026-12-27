@@ -43,7 +43,7 @@ export function EntryPage({ onReady }: { onReady: (value: EntryValue) => void })
       <div className="grid place-items-center w-[52px] h-[52px] mb-[34px] rounded-[14px] bg-[#173e35] text-white">
         <Refrigerator size={26} />
       </div>
-      <p className="m-0 max-w-[320px] whitespace-nowrap text-2xl font-extrabold leading-[1.15] tracking-[-0.01em] text-[#173e35]">
+      <p className="m-0 max-w-full break-words text-2xl font-extrabold leading-[1.15] tracking-[-0.01em] text-[#173e35]">
         공용 냉장고 반출입 관리 체계
       </p>
       <h1 className="m-0 mt-4">
