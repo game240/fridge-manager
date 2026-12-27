@@ -1,8 +1,4 @@
-const API_BASE =
-  import.meta.env.VITE_API_BASE ??
-  (window.location.port === '5173'
-    ? `${window.location.protocol}//${window.location.hostname}:3000/api`
-    : '/api');
+const API_BASE = import.meta.env.VITE_API_BASE ?? '/api';
 export type User = { id: number; name: string; colorCode: string };
 export type Item = {
   id: number;
