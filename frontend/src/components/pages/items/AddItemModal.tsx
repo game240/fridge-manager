@@ -60,7 +60,7 @@ export function AddItem({
       >
         <div className="flex items-center justify-between">
           <div>
-            <p className="m-0 text-[11px] font-extrabold tracking-[0.14em] text-[#759086]">
+            <p className="m-0 text-[11px] font-extrabold tracking-[0.14em] text-[#586a61]">
               NEW ITEM
             </p>
             <h2 id="add-item-title">냉장고에 넣기</h2>
@@ -86,7 +86,7 @@ export function AddItem({
             <button
               key={value}
               className={cn(
-                'min-h-10 rounded-[10px] border border-[#dce5e0] bg-white px-3 py-2 text-[12px] text-[#718079] transition-colors hover:border-[#b9d0c5] hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
+                'min-h-10 rounded-[10px] border border-[#dce5e0] bg-white px-3 py-2 text-[12px] text-[#586a61] transition-colors hover:border-[#b9d0c5] hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
                 name === value && 'border-[#9bcab5] bg-[#e8f1ed] font-bold text-[#31755e]',
               )}
               onClick={() => setName(value)}
@@ -107,7 +107,7 @@ export function AddItem({
               <button
                 key={String(days)}
                 className={cn(
-                  'min-h-10 w-full rounded-[10px] border border-[#dce5e0] bg-white px-2 py-2 text-[12px] text-[#718079] transition-colors hover:border-[#b9d0c5] hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
+                  'min-h-10 w-full rounded-[10px] border border-[#dce5e0] bg-white px-2 py-2 text-[12px] text-[#586a61] transition-colors hover:border-[#b9d0c5] hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
                   expiryDate === dateAfter(Number(days)) &&
                     'border-[#9bcab5] bg-[#e8f1ed] font-bold text-[#31755e]',
                 )}

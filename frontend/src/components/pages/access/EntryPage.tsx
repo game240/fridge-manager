@@ -107,7 +107,7 @@ export function EntryPage({ onReady }: { onReady: (value: EntryValue) => void })
               이 이름으로 시작하기 <Check size={18} />
             </Button>
           )}
-          <div className="flex flex-wrap items-center gap-[7px] text-[12px] text-[#89968f]">
+          <div className="flex flex-wrap items-center gap-[7px] text-[12px] text-[#586a61]">
             <span>새 이름</span>
             <Input
               className="h-10 w-auto min-w-28 flex-1 py-2.5"

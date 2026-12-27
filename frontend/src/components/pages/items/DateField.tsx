@@ -47,7 +47,7 @@ export function DateField({
           aria-haspopup="dialog"
         >
           <span>{value ? formatDate(`${value}T00:00:00+09:00`) : '날짜를 선택하세요'}</span>
-          <CalendarDays className="h-4 w-4 text-[#759086]" />
+          <CalendarDays className="h-4 w-4 text-[#586a61]" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto">

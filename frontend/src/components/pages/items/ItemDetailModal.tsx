@@ -46,7 +46,7 @@ export function ItemDetailModal({
       >
         <div className="mb-[25px] flex items-center justify-between">
           <div>
-            <p className="m-0 text-[11px] font-extrabold tracking-[0.14em] text-[#759086]">
+            <p className="m-0 text-[11px] font-extrabold tracking-[0.14em] text-[#586a61]">
               품목 정보
             </p>
             <h2 id="item-detail-title">{item.name}</h2>
@@ -62,7 +62,7 @@ export function ItemDetailModal({
         <div className="mb-6 grid gap-3">
           {detailRows.map(({ label, value, valueClassName }) => (
             <div key={label} className="flex items-center justify-between gap-4">
-              <span className="shrink-0 text-[12px] font-medium text-[#759086]">{label}</span>
+              <span className="shrink-0 text-[12px] font-medium text-[#586a61]">{label}</span>
               <strong
                 className={cn(
                   'min-w-0 max-w-[68%] break-words text-right text-[13px] font-bold text-[#36564b]',

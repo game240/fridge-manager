@@ -84,13 +84,13 @@ export function ExpiryItemsPage({
         </div>
         <strong className="mr-1 shrink-0 text-sm text-[#36564b]">{count}개</strong>
       </header>
-      <p className="m-0 mt-2 text-[13px] text-[#718079]">{labels.description}</p>
+      <p className="m-0 mt-2 text-[13px] text-[#586a61]">{labels.description}</p>
       <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl bg-[#e6ece8] p-1">
         {(['overdue', 'expiring'] as const).map((filter) => (
           <button
             key={filter}
             className={cn(
-              'min-h-10 rounded-lg text-[12px] text-[#7d8c84] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-inset',
+              'min-h-10 rounded-lg text-[12px] text-[#586a61] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-inset',
               state === filter && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
             )}
             onClick={() => setState(filter)}
@@ -101,7 +101,7 @@ export function ExpiryItemsPage({
         ))}
       </div>
       {loading ? (
-        <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#95a29c]">
+        <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#586a61]">
           유통기한 목록을 확인하는 중...
         </div>
       ) : error ? (
@@ -115,7 +115,7 @@ export function ExpiryItemsPage({
           </button>
         </div>
       ) : items.length === 0 ? (
-        <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#95a29c]">
+        <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#586a61]">
           {state === 'overdue' ? '기한이 지난 음식이 없어요.' : '곧 만료되는 음식이 없어요.'}
         </div>
       ) : (
@@ -141,7 +141,7 @@ export function ExpiryItemsPage({
                   <h3 className="break-words">
                     {item.name} <small>× {item.quantity}개 남음</small>
                   </h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-[5px] text-[11px] text-[#89968f]">
+                  <div className="mt-1 flex flex-wrap items-center gap-[5px] text-[11px] text-[#586a61]">
                     <span
                       className="h-[7px] w-[7px] rounded-full"
                       style={{ backgroundColor: item.user.colorCode }}
