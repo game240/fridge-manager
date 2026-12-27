@@ -322,8 +322,9 @@ export function DashboardPage({
         </>
       )}
       <button
-        className="fixed bottom-[25px] right-[22px] grid h-14 w-14 place-items-center rounded-[18px] bg-[#173e35] text-white shadow-[0_10px_22px_#173e3544]"
+        className="fixed bottom-[25px] right-[22px] grid h-14 w-14 place-items-center rounded-[18px] bg-[#173e35] text-white shadow-[0_10px_22px_#173e3544] md:left-[calc(50%_+_202px)] md:right-auto"
         onClick={() => setAdding(true)}
+        aria-label="음식 추가"
       >
         <Plus />
       </button>
