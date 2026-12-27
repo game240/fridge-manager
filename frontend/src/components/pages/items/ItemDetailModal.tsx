@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { Item } from '../../../api';
+import { cn } from '../../../utils/cn';
 import { expiryState, formatDate } from './itemDisplay';
 
 export function ItemDetailModal({
@@ -12,6 +13,20 @@ export function ItemDetailModal({
   onEdit: () => void;
 }) {
   const state = expiryState(item.expiryDate);
+  const detailRows = [
+    { label: '남은 수량', value: `${item.quantity}개` },
+    { label: '최초 수량', value: `${item.initialQuantity}개` },
+    { label: '보관 위치', value: item.zone === 'FRIDGE' ? '냉장' : '냉동' },
+    { label: '유통기한', value: formatDate(item.expiryDate) },
+    {
+      label: '상태',
+      value: state === 'overdue' ? '기한 지남' : state === 'expiring' ? '곧 만료' : '보관 중',
+      valueClassName: state === 'overdue' ? 'text-[#c44545]' : undefined,
+    },
+    { label: '담당자', value: item.user.name },
+    { label: '공용 여부', value: item.isShared ? '공용' : '개인' },
+  ];
+
   return (
     <div
       className="fixed inset-0 z-[2] flex items-center justify-center bg-[#153b3229] p-5"
@@ -32,45 +47,27 @@ export function ItemDetailModal({
             <h2 id="item-detail-title">{item.name}</h2>
           </div>
           <button
-            className="grid place-items-center w-[38px] h-[38px] rounded-[11px] bg-transparent text-[#687a72]"
+            className="grid h-[38px] w-[38px] place-items-center rounded-[11px] bg-transparent text-[#687a72] transition-colors hover:bg-[#eef4f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2"
             onClick={onClose}
+            aria-label="상세 모달 닫기"
           >
             <X />
           </button>
         </div>
-        <div className="my-1 mb-[22px] grid border-t border-[#e3ebe6]">
-          <div>
-            <span>남은 수량</span>
-            <strong>{item.quantity}개</strong>
-          </div>
-          <div>
-            <span>최초 수량</span>
-            <strong>{item.initialQuantity}개</strong>
-          </div>
-          <div>
-            <span>보관 위치</span>
-            <strong>{item.zone === 'FRIDGE' ? '냉장' : '냉동'}</strong>
-          </div>
-          <div>
-            <span>유통기한</span>
-            <strong className={state === 'overdue' ? 'text-[#c44545]' : ''}>
-              {formatDate(item.expiryDate)}
-            </strong>
-          </div>
-          <div>
-            <span>상태</span>
-            <strong>
-              {state === 'overdue' ? '기한 지남' : state === 'expiring' ? '곧 만료' : '보관 중'}
-            </strong>
-          </div>
-          <div>
-            <span>담당자</span>
-            <strong>{item.user.name}</strong>
-          </div>
-          <div>
-            <span>공용 여부</span>
-            <strong>{item.isShared ? '공용' : '개인'}</strong>
-          </div>
+        <div className="mb-6 grid gap-3">
+          {detailRows.map(({ label, value, valueClassName }) => (
+            <div key={label} className="flex items-center justify-between gap-4">
+              <span className="shrink-0 text-[12px] font-medium text-[#759086]">{label}</span>
+              <strong
+                className={cn(
+                  'min-w-0 max-w-[68%] break-words text-right text-[13px] font-bold text-[#36564b]',
+                  valueClassName,
+                )}
+              >
+                {value}
+              </strong>
+            </div>
+          ))}
         </div>
         <button
           className="flex w-full items-center justify-center gap-2.25 rounded-xl bg-[#173e35] px-[18px] py-3.5 font-bold text-white disabled:cursor-not-allowed disabled:opacity-45"
