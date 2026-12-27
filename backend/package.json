@@ -4,7 +4,7 @@
   "scripts": {
     "build": "prisma generate && nest build",
     "start": "node dist/src/main.js",
-    "start:dev": "nest start --watch",
+    "start:dev": "PORT=3000 nest start --watch",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "jest --runInBand",
     "prisma:generate": "dotenv -e ../.env -- prisma generate",
