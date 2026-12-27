@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 import { api, ExpiryItemState, Item } from '../../../../api';
 import { cn } from '../../../../utils/cn';
+import { ItemScopeBadge } from '../ItemScopeBadge';
 import { dday, zoneLabels } from '../itemDisplay';
 
 type ExpiryItemsPageProps = {
@@ -146,7 +147,7 @@ export function ExpiryItemsPage({
                       style={{ backgroundColor: item.user.colorCode }}
                     />
                     {item.user.name}
-                    {item.isShared && <b>공용</b>}
+                    <ItemScopeBadge isShared={item.isShared} />
                   </div>
                 </div>
               </div>

@@ -13,6 +13,7 @@ import { cn } from '../../../utils/cn';
 import { AddItem } from './AddItemModal';
 import { ItemDetailModal } from './ItemDetailModal';
 import { ItemEditModal } from './ItemEditModal';
+import { ItemScopeBadge } from './ItemScopeBadge';
 import { ExpiryItemsPage } from './expiry/ExpiryItemsPage';
 import { dday, expiryState, formatDateTime, zoneLabels } from './itemDisplay';
 import { useModalBehavior } from './useModalBehavior';
@@ -326,7 +327,7 @@ export function DashboardPage({
                           style={{ backgroundColor: item.user.colorCode }}
                         />
                         {item.user.name}
-                        {item.isShared && <b>공용</b>}
+                        <ItemScopeBadge isShared={item.isShared} />
                       </div>
                     </div>
                   </div>
@@ -391,7 +392,7 @@ export function DashboardPage({
                           style={{ backgroundColor: entry.user.colorCode }}
                         />
                         {entry.user.name} · {formatDateTime(entry.occurredAt)}
-                        {entry.item.isShared && <b>공용</b>}
+                        <ItemScopeBadge isShared={entry.item.isShared} />
                       </div>
                     </div>
                     <span className="shrink-0 rounded-lg bg-[#e8f1ed] px-2 py-1 text-[11px] font-bold text-[#40836c]">
