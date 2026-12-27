@@ -395,7 +395,14 @@ export function DashboardPage({
                         <ItemScopeBadge isShared={entry.item.isShared} />
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-lg bg-[#e8f1ed] px-2 py-1 text-[11px] font-bold text-[#40836c]">
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-lg border px-2 py-1 text-[11px] font-bold',
+                        entry.action === 'CONSUMED'
+                          ? 'border-[#b9d9c8] bg-[#eef8f1] text-[#1f674d]'
+                          : 'border-[#f0d2c1] bg-[#fff0e7] text-[#d56a40]',
+                      )}
+                    >
                       {entry.action === 'CONSUMED' ? '소비' : '폐기'}
                     </span>
                   </div>
