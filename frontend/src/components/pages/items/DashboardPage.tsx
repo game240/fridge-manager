@@ -8,11 +8,12 @@ import {
   Refrigerator,
   Snowflake,
 } from 'lucide-react';
-import { api, Item, ItemHistory } from '../../../api';
+import { api, ExpiryItemState, Item, ItemHistory } from '../../../api';
 import { cn } from '../../../utils/cn';
 import { AddItem } from './AddItemModal';
 import { ItemDetailModal } from './ItemDetailModal';
 import { ItemEditModal } from './ItemEditModal';
+import { ExpiryItemsPage } from './expiry/ExpiryItemsPage';
 import { dday, expiryState, formatDateTime, zoneLabels } from './itemDisplay';
 import { useModalBehavior } from './useModalBehavior';
 
@@ -37,7 +38,7 @@ export function DashboardPage({
   current: { accessCode: string; userId: number; userName: string };
   onLogout: () => void;
 }) {
-  type View = 'stored' | 'history';
+  type View = 'stored' | 'history' | 'expiry';
   const [items, setItems] = useState<Item[]>([]);
   const [history, setHistory] = useState<ItemHistory[]>([]);
   const [view, setView] = useState<View>('stored');
@@ -51,6 +52,8 @@ export function DashboardPage({
   const [loadError, setLoadError] = useState('');
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
+  const [expiryStateFilter, setExpiryStateFilter] = useState<ExpiryItemState>('overdue');
+  const [expiryRefreshKey, setExpiryRefreshKey] = useState(0);
   const [actionQuantity, setActionQuantity] = useState(1);
   const [actionError, setActionError] = useState('');
   const [actionSaving, setActionSaving] = useState(false);
@@ -102,6 +105,10 @@ export function DashboardPage({
     setActionError('');
     setActionSaving(false);
   }
+  function openExpiry(state: ExpiryItemState) {
+    setExpiryStateFilter(state);
+    setView('expiry');
+  }
   async function confirmAction() {
     if (!actionItem) {
       return;
@@ -117,6 +124,7 @@ export function DashboardPage({
       }
       setActionItem(null);
       await load();
+      setExpiryRefreshKey((value) => value + 1);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : '처리하지 못했습니다.');
     } finally {
@@ -143,63 +151,91 @@ export function DashboardPage({
           <LogOut size={18} />
         </button>
       </header>
-      <section className="mx-0.5 mb-[22px] mt-[38px] flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="break-words">안녕하세요, {current.userName}님</p>
-          <h2>냉장고를 살펴볼까요?</h2>
+      {view !== 'expiry' && (
+        <>
+          <section className="mx-0.5 mb-[22px] mt-[38px] flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="break-words">안녕하세요, {current.userName}님</p>
+              <h2>냉장고를 살펴볼까요?</h2>
+            </div>
+            <div className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-[#4a8d75] font-bold text-white">
+              {current.userName[0]}
+            </div>
+          </section>
+          {overdueCount > 0 ? (
+            <button
+              type="button"
+              className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#fff0ef] p-[15px] text-left text-[#7c3431] transition-colors hover:bg-[#ffe7e5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c44545] focus-visible:ring-offset-2"
+              onClick={() => openExpiry('overdue')}
+              aria-label={`기한이 지난 음식 ${overdueCount}개 확인하기`}
+            >
+              <div className="grid h-[31px] w-[31px] shrink-0 place-items-center rounded-[10px] bg-[#f1bc4d] font-extrabold text-white">
+                !
+              </div>
+              <div className="min-w-0 flex-1">
+                <strong>기한이 지난 음식이 {overdueCount}개 있어요</strong>
+                <p>
+                  {expiringCount > 0
+                    ? `곧 만료되는 음식도 ${expiringCount}개 있어요`
+                    : '먼저 확인해 주세요'}
+                </p>
+              </div>
+              <span aria-hidden="true">›</span>
+            </button>
+          ) : expiringCount > 0 ? (
+            <button
+              type="button"
+              className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#fff7df] p-[15px] text-left text-[#675022] transition-colors hover:bg-[#fff0c2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c48a25] focus-visible:ring-offset-2"
+              onClick={() => openExpiry('expiring')}
+              aria-label={`곧 만료되는 음식 ${expiringCount}개 확인하기`}
+            >
+              <div className="grid h-[31px] w-[31px] shrink-0 place-items-center rounded-[10px] bg-[#f1bc4d] font-extrabold text-white">
+                !
+              </div>
+              <div className="min-w-0 flex-1">
+                <strong>곧 만료되는 음식이 {expiringCount}개 있어요</strong>
+                <p>오늘부터 먼저 먹어보세요</p>
+              </div>
+              <span aria-hidden="true">›</span>
+            </button>
+          ) : null}
+        </>
+      )}
+      {view !== 'expiry' && (
+        <div className="mt-[25px] flex h-11 gap-1 rounded-xl bg-[#e6ece8] p-1">
+          <button
+            className={cn(
+              'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[12px] text-[#7d8c84]',
+              view === 'stored' && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
+            )}
+            onClick={() => setView('stored')}
+          >
+            보관 중
+          </button>
+          <button
+            className={cn(
+              'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[12px] text-[#7d8c84]',
+              view === 'history' &&
+                'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
+            )}
+            onClick={() => setView('history')}
+          >
+            <HistoryIcon size={14} /> 소비 기록
+          </button>
         </div>
-        <div className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-[#4a8d75] font-bold text-white">
-          {current.userName[0]}
-        </div>
-      </section>
-      {overdueCount > 0 ? (
-        <section className="flex items-center justify-between gap-3 rounded-2xl bg-[#fff0ef] p-[15px] text-[#7c3431]">
-          <div className="grid place-items-center w-[31px] h-[31px] shrink-0 rounded-[10px] bg-[#f1bc4d] font-extrabold text-white">
-            !
-          </div>
-          <div className="min-w-0 flex-1">
-            <strong>기한이 지난 음식이 {overdueCount}개 있어요</strong>
-            <p>
-              {expiringCount > 0
-                ? `곧 만료되는 음식도 ${expiringCount}개 있어요`
-                : '먼저 확인해 주세요'}
-            </p>
-          </div>
-          <span>›</span>
-        </section>
-      ) : expiringCount > 0 ? (
-        <section className="flex items-center justify-between gap-3 rounded-2xl bg-[#fff7df] p-[15px] text-[#675022]">
-          <div className="grid place-items-center w-[31px] h-[31px] shrink-0 rounded-[10px] bg-[#f1bc4d] font-extrabold text-white">
-            !
-          </div>
-          <div className="min-w-0 flex-1">
-            <strong>곧 만료되는 음식이 {expiringCount}개 있어요</strong>
-            <p>오늘부터 먼저 먹어보세요</p>
-          </div>
-          <span>›</span>
-        </section>
-      ) : null}
-      <div className="mt-[25px] flex h-11 gap-1 rounded-xl bg-[#e6ece8] p-1">
-        <button
-          className={cn(
-            'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[12px] text-[#7d8c84]',
-            view === 'stored' && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
-          )}
-          onClick={() => setView('stored')}
-        >
-          보관 중
-        </button>
-        <button
-          className={cn(
-            'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[12px] text-[#7d8c84]',
-            view === 'history' && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
-          )}
-          onClick={() => setView('history')}
-        >
-          <HistoryIcon size={14} /> 소비 기록
-        </button>
-      </div>
-      {view === 'stored' ? (
+      )}
+      {view === 'expiry' ? (
+        <ExpiryItemsPage
+          currentUserId={current.userId}
+          zone={zone}
+          mine={mine}
+          initialState={expiryStateFilter}
+          refreshKey={expiryRefreshKey}
+          onBack={() => setView('stored')}
+          onOpenDetail={setDetailItem}
+          onOpenAction={openAction}
+        />
+      ) : view === 'stored' ? (
         <>
           <div className="flex items-center gap-[9px] mt-3 overflow-auto">
             <div className="flex h-10 gap-1 rounded-[11px] bg-[#e6ece8] p-1">
@@ -383,6 +419,7 @@ export function DashboardPage({
             setItems((currentItems) =>
               currentItems.map((item) => (item.id === updated.id ? updated : item)),
             );
+            setExpiryRefreshKey((value) => value + 1);
             setEditingItem(null);
             setDetailItem(updated);
           }}

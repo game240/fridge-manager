@@ -12,10 +12,11 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { Type } from 'class-transformer';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsPositive, IsString, MaxLength, MinLength } from 'class-validator';
 import { PrismaService } from './prisma.service';
 import { ZONES } from './constants';
-import { parseKstDate } from './date.util';
+import { addDays, kstDayStart, parseKstDate } from './date.util';
 
 class CreateItemDto {
   @IsString() @MinLength(1) @MaxLength(80) name!: string;
@@ -36,9 +37,32 @@ class UpdateItemDto {
   @IsOptional() @IsBoolean() isShared?: boolean;
   @IsOptional() @IsIn(ZONES) zone?: string;
 }
+class ExpiryItemsQueryDto {
+  @IsIn(['overdue', 'expiring']) state!: 'overdue' | 'expiring';
+  @IsOptional() @IsIn(ZONES) zone?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @IsPositive() mineUserId?: number;
+}
 @Controller('items')
 class ItemsController {
   constructor(private readonly prisma: PrismaService) {}
+  @Get('expiry')
+  async listExpiry(@Query() query: ExpiryItemsQueryDto) {
+    const today = kstDayStart();
+    const where: Record<string, unknown> = { status: 'STORED' };
+    if (query.zone) where.zone = query.zone;
+    if (query.mineUserId) where.userId = query.mineUserId;
+    where.expiryDate =
+      query.state === 'overdue'
+        ? { lt: today }
+        : { gte: today, lt: addDays(today, 3) };
+
+    const items = await this.prisma.fridgeItem.findMany({
+      where,
+      include: { user: true },
+      orderBy: [{ expiryDate: 'asc' }, { createdAt: 'asc' }],
+    });
+    return { state: query.state, count: items.length, items };
+  }
   @Get() list(@Query('zone') zone?: string, @Query('mineUserId') mineUserId?: string, @Query('expiringDays') expiringDays?: string, @Query('status') status = 'STORED') {
     const where: Record<string, unknown> = { status };
     if (zone) where.zone = zone;

@@ -21,6 +21,12 @@ export type ItemHistory = {
   user: User;
   item: Item;
 };
+export type ExpiryItemState = 'overdue' | 'expiring';
+export type ExpiryItemsResponse = {
+  state: ExpiryItemState;
+  count: number;
+  items: Item[];
+};
 export type UpdateItemPayload = Partial<Pick<Item, 'quantity' | 'isShared' | 'zone'>> & {
   name?: string;
   expiryDate?: string;
@@ -77,6 +83,12 @@ export const api = {
       accessCode,
     ),
   items: (params: string) => request<Item[]>(`/items${params}`),
+  expiryItems: (state: ExpiryItemState, zone?: string, mineUserId?: number) => {
+    const query = new URLSearchParams({ state });
+    if (zone && zone !== 'ALL') query.set('zone', zone);
+    if (mineUserId) query.set('mineUserId', String(mineUserId));
+    return request<ExpiryItemsResponse>(`/items/expiry?${query}`);
+  },
   history: (params = '') => request<ItemHistory[]>(`/items/history${params}`),
   createItem: (data: unknown) =>
     request<Item>('/items', { method: 'POST', body: JSON.stringify(data) }),
