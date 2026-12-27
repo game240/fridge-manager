@@ -1,8 +1,22 @@
-import { Body, Controller, Delete, Get, Module, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Module,
+  NotFoundException,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { Type } from 'class-transformer';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsPositive, IsString, MaxLength, MinLength } from 'class-validator';
 import { PrismaService } from './prisma.service';
-import { STATUSES, ZONES } from './constants';
-import { parseKstDate } from './date.util';
+import { ZONES } from './constants';
+import { addDays, kstDayStart, parseKstDate } from './date.util';
 
 class CreateItemDto {
   @IsString() @MinLength(1) @MaxLength(80) name!: string;
@@ -12,17 +26,43 @@ class CreateItemDto {
   @IsString() expiryDate!: string;
   @IsInt() @IsPositive() userId!: number;
 }
+class ItemActionDto {
+  @IsInt() @IsPositive() quantity!: number;
+  @IsInt() @IsPositive() userId!: number;
+}
 class UpdateItemDto {
   @IsOptional() @IsString() @MinLength(1) @MaxLength(80) name?: string;
   @IsOptional() @IsInt() @IsPositive() quantity?: number;
   @IsOptional() @IsString() expiryDate?: string;
-  @IsOptional() @IsIn(STATUSES) status?: string;
   @IsOptional() @IsBoolean() isShared?: boolean;
   @IsOptional() @IsIn(ZONES) zone?: string;
+}
+class ExpiryItemsQueryDto {
+  @IsIn(['overdue', 'expiring']) state!: 'overdue' | 'expiring';
+  @IsOptional() @IsIn(ZONES) zone?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @IsPositive() mineUserId?: number;
 }
 @Controller('items')
 class ItemsController {
   constructor(private readonly prisma: PrismaService) {}
+  @Get('expiry')
+  async listExpiry(@Query() query: ExpiryItemsQueryDto) {
+    const today = kstDayStart();
+    const where: Record<string, unknown> = { status: 'STORED' };
+    if (query.zone) where.zone = query.zone;
+    if (query.mineUserId) where.userId = query.mineUserId;
+    where.expiryDate =
+      query.state === 'overdue'
+        ? { lt: today }
+        : { gte: today, lt: addDays(today, 3) };
+
+    const items = await this.prisma.fridgeItem.findMany({
+      where,
+      include: { user: true },
+      orderBy: [{ expiryDate: 'asc' }, { createdAt: 'asc' }],
+    });
+    return { state: query.state, count: items.length, items };
+  }
   @Get() list(@Query('zone') zone?: string, @Query('mineUserId') mineUserId?: string, @Query('expiringDays') expiringDays?: string, @Query('status') status = 'STORED') {
     const where: Record<string, unknown> = { status };
     if (zone) where.zone = zone;
@@ -33,8 +73,57 @@ class ItemsController {
     }
     return this.prisma.fridgeItem.findMany({ where, include: { user: true }, orderBy: [{ expiryDate: 'asc' }, { createdAt: 'asc' }] });
   }
+  @Get('history') listHistory(@Query('userId') userId?: string, @Query('action') action?: string) {
+    if (action && !['CONSUMED', 'DISCARDED'].includes(action)) {
+      throw new BadRequestException('Invalid history action');
+    }
+    const where: Record<string, unknown> = {};
+    if (action) where.action = action;
+    if (userId) where.userId = Number(userId);
+    return this.prisma.fridgeItemHistory.findMany({
+      where,
+      include: { user: true, item: { include: { user: true } } },
+      orderBy: { occurredAt: 'desc' },
+    });
+  }
   @Post() create(@Body() body: CreateItemDto) {
-    return this.prisma.fridgeItem.create({ data: { name: body.name.trim(), zone: body.zone, isShared: body.isShared, quantity: body.quantity, expiryDate: parseKstDate(body.expiryDate), userId: body.userId }, include: { user: true } });
+    return this.prisma.fridgeItem.create({ data: { name: body.name.trim(), zone: body.zone, isShared: body.isShared, quantity: body.quantity, initialQuantity: body.quantity, expiryDate: parseKstDate(body.expiryDate), userId: body.userId }, include: { user: true } });
+  }
+  @Post(':id/consume') consume(@Param('id', ParseIntPipe) id: number, @Body() body: ItemActionDto) {
+    return this.recordAction(id, body, 'CONSUMED');
+  }
+  @Post(':id/discard') discard(@Param('id', ParseIntPipe) id: number, @Body() body: ItemActionDto) {
+    return this.recordAction(id, body, 'DISCARDED');
+  }
+  private recordAction(id: number, body: ItemActionDto, action: 'CONSUMED' | 'DISCARDED') {
+    return this.prisma.$transaction(async (tx) => {
+      const item = await tx.fridgeItem.findUnique({ where: { id } });
+      if (!item) throw new NotFoundException('Item not found');
+      if (item.status !== 'STORED') throw new BadRequestException('Only stored items can be updated');
+      if (body.quantity > item.quantity) throw new BadRequestException('Action quantity exceeds remaining quantity');
+      const user = await tx.user.findUnique({ where: { id: body.userId } });
+      if (!user) throw new BadRequestException('User not found');
+
+      const changed = await tx.fridgeItem.updateMany({
+        where: { id, status: 'STORED', quantity: { gte: body.quantity } },
+        data: { quantity: { decrement: body.quantity } },
+      });
+      if (changed.count !== 1) throw new BadRequestException('Item changed before consumption was recorded');
+
+      const updated = await tx.fridgeItem.findUniqueOrThrow({ where: { id } });
+      const status = updated.quantity === 0 ? action : 'STORED';
+      await tx.fridgeItem.update({ where: { id }, data: { status } });
+      await tx.fridgeItemHistory.create({
+        data: {
+          itemId: id,
+          action,
+          quantity: body.quantity,
+          remainingQuantity: updated.quantity,
+          userId: body.userId,
+        },
+      });
+      return tx.fridgeItem.findUniqueOrThrow({ where: { id }, include: { user: true } });
+    });
   }
   @Patch(':id') update(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateItemDto) {
     const data: Record<string, unknown> = { ...body };
@@ -42,7 +131,12 @@ class ItemsController {
     if (body.expiryDate) data.expiryDate = parseKstDate(body.expiryDate);
     return this.prisma.fridgeItem.update({ where: { id }, data, include: { user: true } });
   }
-  @Delete(':id') remove(@Param('id', ParseIntPipe) id: number) { return this.prisma.fridgeItem.delete({ where: { id } }); }
+  @Delete(':id') async remove(@Param('id', ParseIntPipe) id: number) {
+    const item = await this.prisma.fridgeItem.findUnique({ where: { id } });
+    if (!item) throw new NotFoundException('Item not found');
+    if (item.status !== 'STORED') throw new BadRequestException('Processed items cannot be deleted');
+    return this.prisma.fridgeItem.delete({ where: { id } });
+  }
 }
 @Module({ controllers: [ItemsController] })
 export class ItemsModule {}

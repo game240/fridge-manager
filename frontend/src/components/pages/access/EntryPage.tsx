@@ -15,10 +15,14 @@ export function EntryPage({ onReady }: { onReady: (value: EntryValue) => void })
   const [selected, setSelected] = useState('');
   const [newName, setNewName] = useState('');
   const [color, setColor] = useState('#2563EB');
+  const [verifying, setVerifying] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   async function verify() {
+    if (verifying) return;
     const enteredCode = code.trim();
     setError('');
+    setVerifying(true);
     try {
       const result = await api.verify(enteredCode);
       if (!result.valid) throw new Error('입장 코드가 올바르지 않습니다.');
@@ -26,15 +30,22 @@ export function EntryPage({ onReady }: { onReady: (value: EntryValue) => void })
       setVerified(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : '입장할 수 없습니다.');
+    } finally {
+      setVerifying(false);
     }
   }
 
   async function create() {
+    if (creating) return;
+    setError('');
+    setCreating(true);
     try {
       const user = await api.createUser(newName.trim(), color, code.trim());
       onReady({ accessCode: code.trim(), userId: user.id, userName: user.name });
     } catch (err) {
       setError(err instanceof Error ? err.message : '사용자를 만들 수 없습니다.');
+    } finally {
+      setCreating(false);
     }
   }
 
@@ -43,7 +54,7 @@ export function EntryPage({ onReady }: { onReady: (value: EntryValue) => void })
       <div className="grid place-items-center w-[52px] h-[52px] mb-[34px] rounded-[14px] bg-[#173e35] text-white">
         <Refrigerator size={26} />
       </div>
-      <p className="m-0 max-w-[320px] whitespace-nowrap text-2xl font-extrabold leading-[1.15] tracking-[-0.01em] text-[#173e35]">
+      <p className="m-0 max-w-full break-words text-2xl font-extrabold leading-[1.15] tracking-[-0.01em] text-[#173e35]">
         공용 냉장고 반출입 관리 체계
       </p>
       <h1 className="m-0 mt-4">
@@ -64,8 +75,8 @@ export function EntryPage({ onReady }: { onReady: (value: EntryValue) => void })
               onKeyDown={(event) => event.key === 'Enter' && verify()}
             />
           </label>
-          <Button className="w-full" onClick={verify}>
-            냉장고 들어가기
+          <Button className="w-full" onClick={verify} disabled={verifying}>
+            {verifying ? '확인 중...' : '냉장고 들어가기'}
           </Button>
         </div>
       ) : (
@@ -116,8 +127,9 @@ export function EntryPage({ onReady }: { onReady: (value: EntryValue) => void })
               variant="outline"
               className="min-h-10 rounded-[10px] px-3.5 py-2.5"
               onClick={create}
+              disabled={creating}
             >
-              추가
+              {creating ? '추가 중...' : '추가'}
             </Button>
           </div>
         </div>

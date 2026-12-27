@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { api } from '../../../api';
 import { cn } from '../../../utils/cn';
+import { Input } from '../../atoms/Input';
+import { Select } from '../../atoms/Select';
+import { DateField } from './DateField';
 import { dateAfter } from './itemDisplay';
 import { SharedItemSwitch } from './SharedItemSwitch';
+import { useBodyScrollLock } from './useBodyScrollLock';
+import { useModalBehavior } from './useModalBehavior';
 
 const quickNames = ['우유', '계란', '두부', '닭가슴살', '반찬', '김치'];
 
@@ -16,19 +21,28 @@ export function AddItem({
   onClose: () => void;
   onAdded: () => void;
 }) {
+  useBodyScrollLock();
+  const modalRef = useRef<HTMLElement>(null);
+  useModalBehavior(modalRef, onClose);
   const [name, setName] = useState('');
   const [expiryDate, setExpiryDate] = useState(dateAfter(3));
   const [zone, setZone] = useState('FRIDGE');
   const [quantity, setQuantity] = useState(1);
   const [isShared, setShared] = useState(false);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   async function submit() {
+    if (saving) return;
+    setSaving(true);
+    setError('');
     try {
       await api.createItem({ name, expiryDate, zone, quantity, isShared, userId });
       onAdded();
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : '등록하지 못했습니다.');
+    } finally {
+      setSaving(false);
     }
   }
   return (
@@ -37,15 +51,19 @@ export function AddItem({
       onClick={onClose}
     >
       <section
-        className="w-full max-w-[560px] max-h-[92vh] overflow-auto rounded-t-[24px] bg-[#fbfcfa] p-[24px_20px_30px] shadow-[0_-10px_35px_#173e351c]"
+        ref={modalRef}
+        className="grid max-h-[92dvh] w-full max-w-[560px] gap-4 overflow-auto overscroll-contain rounded-t-[24px] bg-[#fbfcfa] px-5 pb-[calc(30px_+_env(safe-area-inset-bottom))] pt-6 shadow-[0_-10px_35px_#173e351c]"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-item-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-[25px] flex items-center justify-between">
+        <div className="flex items-center justify-between">
           <div>
             <p className="m-0 text-[11px] font-extrabold tracking-[0.14em] text-[#759086]">
               NEW ITEM
             </p>
-            <h2>냉장고에 넣기</h2>
+            <h2 id="add-item-title">냉장고에 넣기</h2>
           </div>
           <button
             className="grid place-items-center w-[38px] h-[38px] rounded-[11px] bg-transparent text-[#687a72]"
@@ -54,22 +72,22 @@ export function AddItem({
             <X />
           </button>
         </div>
-        <label>
+        <label className="grid gap-2">
           무엇을 넣었나요?
-          <input
+          <Input
             autoFocus
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="예: 우유"
           />
         </label>
-        <div className="my-[10px] mb-5 flex flex-wrap gap-[6px]">
+        <div className="flex flex-wrap gap-2">
           {quickNames.map((value) => (
             <button
               key={value}
               className={cn(
-                'rounded-[9px] border border-[#dce5e0] bg-white px-[11px] py-2 text-[12px] text-[#718079]',
-                name === value && 'selected',
+                'min-h-10 rounded-[10px] border border-[#dce5e0] bg-white px-3 py-2 text-[12px] text-[#718079] transition-colors hover:border-[#b9d0c5] hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
+                name === value && 'border-[#9bcab5] bg-[#e8f1ed] font-bold text-[#31755e]',
               )}
               onClick={() => setName(value)}
             >
@@ -77,9 +95,9 @@ export function AddItem({
             </button>
           ))}
         </div>
-        <label>
+        <label className="grid gap-2">
           유통기한
-          <div className="mb-[9px] flex flex-wrap gap-[6px]">
+          <div className="grid grid-cols-4 gap-2">
             {[
               [0, '오늘'],
               [3, '+3일'],
@@ -88,44 +106,56 @@ export function AddItem({
             ].map(([days, label]) => (
               <button
                 key={String(days)}
-                className={cn(expiryDate === dateAfter(Number(days)) && 'selected')}
+                className={cn(
+                  'min-h-10 w-full rounded-[10px] border border-[#dce5e0] bg-white px-2 py-2 text-[12px] text-[#718079] transition-colors hover:border-[#b9d0c5] hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
+                  expiryDate === dateAfter(Number(days)) &&
+                    'border-[#9bcab5] bg-[#e8f1ed] font-bold text-[#31755e]',
+                )}
                 onClick={() => setExpiryDate(dateAfter(Number(days)))}
               >
                 {label}
               </button>
             ))}
           </div>
-          <input
-            type="date"
-            value={expiryDate}
-            onChange={(event) => setExpiryDate(event.target.value)}
-          />
+          <DateField value={expiryDate} label="유통기한" onChange={setExpiryDate} />
         </label>
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="grid gap-2">
             보관 위치
-            <select value={zone} onChange={(event) => setZone(event.target.value)}>
+            <Select value={zone} onChange={(event) => setZone(event.target.value)}>
               <option value="FRIDGE">냉장</option>
               <option value="FREEZER">냉동</option>
-            </select>
+            </Select>
           </label>
-          <label>
+          <label className="grid gap-2">
             수량
-            <div className="flex h-[47px] items-center justify-between rounded-xl border border-[#dce5e0] bg-white p-[5px]">
-              <button onClick={() => setQuantity(Math.max(1, quantity - 1))}>−</button>
+            <div className="flex h-[47px] items-center justify-between rounded-xl border border-[#dce5e0] bg-white p-1">
+              <button
+                className="grid h-9 w-9 place-items-center rounded-lg border border-[#dce5e0] bg-white text-[#4b8975] transition-colors hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2"
+                onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                aria-label="수량 줄이기"
+              >
+                −
+              </button>
               <strong>{quantity}</strong>
-              <button onClick={() => setQuantity(quantity + 1)}>+</button>
+              <button
+                className="grid h-9 w-9 place-items-center rounded-lg border border-[#dce5e0] bg-white text-[#4b8975] transition-colors hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2"
+                onClick={() => setQuantity(quantity + 1)}
+                aria-label="수량 늘리기"
+              >
+                +
+              </button>
             </div>
           </label>
         </div>
         <SharedItemSwitch checked={isShared} onChange={() => setShared(!isShared)} />
-        {error && <p className="text-[13px] text-[#c24545]">{error}</p>}
+        {error && <p className="m-0 text-[13px] text-[#c24545]">{error}</p>}
         <button
-          className="flex w-full items-center justify-center gap-2.25 rounded-xl bg-[#173e35] px-[18px] py-3.5 font-bold text-white disabled:cursor-not-allowed disabled:opacity-45"
-          disabled={!name.trim()}
+          className="flex w-full items-center justify-center gap-2.25 rounded-xl border border-[#173e35] bg-[#173e35] px-[18px] py-3.5 font-bold text-white transition-colors hover:bg-[#245448] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45"
+          disabled={!name.trim() || saving}
           onClick={submit}
         >
-          냉장고에 등록하기 <Plus size={18} />
+          {saving ? '등록 중...' : '냉장고에 등록하기'} <Plus size={18} />
         </button>
       </section>
     </div>

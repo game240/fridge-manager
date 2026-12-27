@@ -6,10 +6,26 @@ export type Item = {
   zone: 'FRIDGE' | 'FREEZER';
   isShared: boolean;
   quantity: number;
+  initialQuantity: number;
   expiryDate: string;
   status: string;
   userId: number;
   user: User;
+};
+export type ItemHistory = {
+  id: number;
+  action: 'CONSUMED' | 'DISCARDED';
+  quantity: number;
+  remainingQuantity: number;
+  occurredAt: string;
+  user: User;
+  item: Item;
+};
+export type ExpiryItemState = 'overdue' | 'expiring';
+export type ExpiryItemsResponse = {
+  state: ExpiryItemState;
+  count: number;
+  items: Item[];
 };
 export type UpdateItemPayload = Partial<Pick<Item, 'quantity' | 'isShared' | 'zone'>> & {
   name?: string;
@@ -67,8 +83,25 @@ export const api = {
       accessCode,
     ),
   items: (params: string) => request<Item[]>(`/items${params}`),
+  expiryItems: (state: ExpiryItemState, zone?: string, mineUserId?: number) => {
+    const query = new URLSearchParams({ state });
+    if (zone && zone !== 'ALL') query.set('zone', zone);
+    if (mineUserId) query.set('mineUserId', String(mineUserId));
+    return request<ExpiryItemsResponse>(`/items/expiry?${query}`);
+  },
+  history: (params = '') => request<ItemHistory[]>(`/items/history${params}`),
   createItem: (data: unknown) =>
     request<Item>('/items', { method: 'POST', body: JSON.stringify(data) }),
-  updateItem: (id: number, data: UpdateItemPayload | { status: 'CONSUMED' | 'DISCARDED' }) =>
+  consumeItem: (id: number, userId: number, quantity: number) =>
+    request<Item>(`/items/${id}/consume`, {
+      method: 'POST',
+      body: JSON.stringify({ userId, quantity }),
+    }),
+  discardItem: (id: number, userId: number, quantity: number) =>
+    request<Item>(`/items/${id}/discard`, {
+      method: 'POST',
+      body: JSON.stringify({ userId, quantity }),
+    }),
+  updateItem: (id: number, data: UpdateItemPayload) =>
     request<Item>(`/items/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
 };
