@@ -1,11 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, LogOut, Plus, Refrigerator, Snowflake } from 'lucide-react';
-import { api, Item } from '../../../api';
+import {
+  Check,
+  History as HistoryIcon,
+  LogOut,
+  Minus,
+  Plus,
+  Refrigerator,
+  Snowflake,
+} from 'lucide-react';
+import { api, Item, ItemHistory } from '../../../api';
 import { cn } from '../../../utils/cn';
 import { AddItem } from './AddItemModal';
 import { ItemDetailModal } from './ItemDetailModal';
 import { ItemEditModal } from './ItemEditModal';
-import { dday, expiryState, zoneLabels } from './itemDisplay';
+import { dday, expiryState, formatDateTime, zoneLabels } from './itemDisplay';
 
 export function DashboardPage({
   current,
@@ -14,7 +22,10 @@ export function DashboardPage({
   current: { accessCode: string; userId: number; userName: string };
   onLogout: () => void;
 }) {
+  type View = 'stored' | 'history';
   const [items, setItems] = useState<Item[]>([]);
+  const [history, setHistory] = useState<ItemHistory[]>([]);
+  const [view, setView] = useState<View>('stored');
   const [zone, setZone] = useState<keyof typeof zoneLabels>('ALL');
   const [mine, setMine] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -22,6 +33,9 @@ export function DashboardPage({
   const [detailItem, setDetailItem] = useState<Item | null>(null);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [loading, setLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [actionQuantity, setActionQuantity] = useState(1);
+  const [actionError, setActionError] = useState('');
   async function load() {
     setLoading(true);
     const query = new URLSearchParams();
@@ -36,6 +50,18 @@ export function DashboardPage({
   useEffect(() => {
     load();
   }, [zone, mine]);
+  async function loadHistory() {
+    setHistoryLoading(true);
+    const query = mine ? `?userId=${current.userId}` : '';
+    try {
+      setHistory(await api.history(query));
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+  useEffect(() => {
+    if (view === 'history') loadHistory();
+  }, [view, mine]);
   const overdueCount = useMemo(
     () => items.filter((item) => expiryState(item.expiryDate) === 'overdue').length,
     [items],
@@ -44,14 +70,28 @@ export function DashboardPage({
     () => items.filter((item) => expiryState(item.expiryDate) === 'expiring').length,
     [items],
   );
+  function openAction(item: Item) {
+    setActionItem(item);
+    setActionQuantity(1);
+    setActionError('');
+  }
   async function confirmAction() {
     if (!actionItem) {
       return;
     }
-    const status = expiryState(actionItem.expiryDate) === 'overdue' ? 'DISCARDED' : 'CONSUMED';
-    await api.updateItem(actionItem.id, { status });
-    setActionItem(null);
-    load();
+    const isDiscard = expiryState(actionItem.expiryDate) === 'overdue';
+    setActionError('');
+    try {
+      if (isDiscard) {
+        await api.discardItem(actionItem.id, current.userId, actionQuantity);
+      } else {
+        await api.consumeItem(actionItem.id, current.userId, actionQuantity);
+      }
+      setActionItem(null);
+      await load();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : '처리하지 못했습니다.');
+    }
   }
   return (
     <main className="relative min-h-screen max-w-[560px] mx-auto bg-[#f4f7f5] px-5 pt-6 pb-[100px] md:mt-5 md:min-h-[calc(100vh-40px)] md:rounded-3xl">
@@ -109,96 +149,177 @@ export function DashboardPage({
           <span>›</span>
         </section>
       ) : null}
-      <div className="flex items-center gap-[9px] mt-[25px] overflow-auto">
-        <div className="flex h-10 gap-1 rounded-[11px] bg-[#e6ece8] p-1">
-          {Object.entries(zoneLabels).map(([key, label]) => (
-            <button
-              key={key}
-              className={cn(
-                'flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-transparent px-[11px] text-[12px] text-[#7d8c84]',
-                zone === key && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
-              )}
-              onClick={() => setZone(key as keyof typeof zoneLabels)}
-            >
-              {key === 'FRIDGE' && <Refrigerator size={15} />}{' '}
-              {key === 'FREEZER' && <Snowflake size={15} />} {label}
-            </button>
-          ))}
-        </div>
+      <div className="mt-[25px] flex h-11 gap-1 rounded-xl bg-[#e6ece8] p-1">
         <button
           className={cn(
-            'flex items-center gap-1 whitespace-nowrap rounded-lg border border-[#dce5e0] bg-transparent px-[11px] py-2 text-[12px] text-[#7d8c84] ml-auto',
-            mine && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
+            'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[12px] text-[#7d8c84]',
+            view === 'stored' && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
           )}
-          onClick={() => setMine(!mine)}
+          onClick={() => setView('stored')}
         >
-          내 것만
+          보관 중
+        </button>
+        <button
+          className={cn(
+            'flex flex-1 items-center justify-center gap-1 rounded-lg bg-transparent text-[12px] text-[#7d8c84]',
+            view === 'history' && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
+          )}
+          onClick={() => setView('history')}
+        >
+          <HistoryIcon size={14} /> 소비 기록
         </button>
       </div>
-      <div className="flex items-center justify-between mx-0.5 mt-6 mb-[11px] text-[12px] text-[#77857e]">
-        <span>{zoneLabels[zone]} 보관 중</span>
-        <strong>{items.length}개</strong>
-      </div>
-      {loading ? (
-        <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#95a29c]">
-          냉장고를 확인하는 중...
-        </div>
-      ) : items.length === 0 ? (
-        <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#95a29c]">
-          아직 보관 중인 음식이 없어요
-        </div>
-      ) : (
-        <div className="grid gap-[9px]">
-          {items.map((item) => (
-            <article
-              className={cn(
-                'flex cursor-pointer items-center justify-between gap-2.5 rounded-2xl border border-[#e3ebe6] bg-white p-[15px] shadow-[0_3px_12px_#173e3505]',
-                expiryState(item.expiryDate),
-              )}
-              key={item.id}
-              onClick={() => setDetailItem(item)}
-            >
-              <div className="flex items-center gap-3">
-                <span
+      {view === 'stored' ? (
+        <>
+          <div className="flex items-center gap-[9px] mt-3 overflow-auto">
+            <div className="flex h-10 gap-1 rounded-[11px] bg-[#e6ece8] p-1">
+              {Object.entries(zoneLabels).map(([key, label]) => (
+                <button
+                  key={key}
                   className={cn(
-                    'grid place-items-center w-[43px] h-[43px] shrink-0 rounded-[13px] bg-[#e8f1ed] text-[11px] font-extrabold text-[#40836c]',
-                    expiryState(item.expiryDate) === 'overdue' && 'bg-[#ffe7e5] text-[#c44545]',
-                    expiryState(item.expiryDate) === 'expiring' && 'bg-[#fff0e7] text-[#d56a40]',
+                    'flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-transparent px-[11px] text-[12px] text-[#7d8c84]',
+                    zone === key &&
+                      'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
                   )}
+                  onClick={() => setZone(key as keyof typeof zoneLabels)}
                 >
-                  {dday(item.expiryDate)}
-                </span>
-                <div>
-                  <h3>
-                    {item.name} <small>× {item.quantity}</small>
-                  </h3>
-                  <div className="flex items-center gap-[5px] text-[11px] text-[#89968f]">
+                  {key === 'FRIDGE' && <Refrigerator size={15} />}{' '}
+                  {key === 'FREEZER' && <Snowflake size={15} />} {label}
+                </button>
+              ))}
+            </div>
+            <button
+              className={cn(
+                'ml-auto flex items-center gap-1 whitespace-nowrap rounded-lg border border-[#dce5e0] bg-transparent px-[11px] py-2 text-[12px] text-[#7d8c84]',
+                mine && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
+              )}
+              onClick={() => setMine(!mine)}
+            >
+              내 것만
+            </button>
+          </div>
+          <div className="flex items-center justify-between mx-0.5 mt-6 mb-[11px] text-[12px] text-[#77857e]">
+            <span>{zoneLabels[zone]} 보관 중</span>
+            <strong>{items.length}개</strong>
+          </div>
+          {loading ? (
+            <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#95a29c]">
+              냉장고를 확인하는 중...
+            </div>
+          ) : items.length === 0 ? (
+            <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#95a29c]">
+              아직 보관 중인 음식이 없어요
+            </div>
+          ) : (
+            <div className="grid gap-[9px]">
+              {items.map((item) => (
+                <article
+                  className={cn(
+                    'flex cursor-pointer items-center justify-between gap-2.5 rounded-2xl border border-[#e3ebe6] bg-white p-[15px] shadow-[0_3px_12px_#173e3505]',
+                    expiryState(item.expiryDate),
+                  )}
+                  key={item.id}
+                  onClick={() => setDetailItem(item)}
+                >
+                  <div className="flex items-center gap-3">
                     <span
-                      className="h-[7px] w-[7px] rounded-full"
-                      style={{ backgroundColor: item.user.colorCode }}
-                    />
-                    {item.user.name}
-                    {item.isShared && <b>공용</b>}
+                      className={cn(
+                        'grid place-items-center w-[43px] h-[43px] shrink-0 rounded-[13px] bg-[#e8f1ed] text-[11px] font-extrabold text-[#40836c]',
+                        expiryState(item.expiryDate) === 'overdue' && 'bg-[#ffe7e5] text-[#c44545]',
+                        expiryState(item.expiryDate) === 'expiring' &&
+                          'bg-[#fff0e7] text-[#d56a40]',
+                      )}
+                    >
+                      {dday(item.expiryDate)}
+                    </span>
+                    <div>
+                      <h3>
+                        {item.name} <small>× {item.quantity}개 남음</small>
+                      </h3>
+                      <div className="flex items-center gap-[5px] text-[11px] text-[#89968f]">
+                        <span
+                          className="h-[7px] w-[7px] rounded-full"
+                          style={{ backgroundColor: item.user.colorCode }}
+                        />
+                        {item.user.name}
+                        {item.isShared && <b>공용</b>}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-              <button
-                className={cn(
-                  'flex items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[11px] text-[#4b8975]',
-                  expiryState(item.expiryDate) === 'overdue' &&
-                    'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]',
-                )}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setActionItem(item);
-                }}
-              >
-                <Check size={16} />{' '}
-                {expiryState(item.expiryDate) === 'overdue' ? '버렸어요' : '먹었어요'}
-              </button>
-            </article>
-          ))}
-        </div>
+                  <button
+                    className={cn(
+                      'flex items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[11px] text-[#4b8975]',
+                      expiryState(item.expiryDate) === 'overdue' &&
+                        'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]',
+                    )}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openAction(item);
+                    }}
+                  >
+                    <Check size={16} />{' '}
+                    {expiryState(item.expiryDate) === 'overdue' ? '버렸어요' : '먹었어요'}
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="mt-3 flex items-center justify-between text-[12px] text-[#77857e]">
+            <span>소비 기록</span>
+            <button
+              className={cn(
+                'rounded-lg border border-[#dce5e0] bg-transparent px-[11px] py-2 text-[12px] text-[#7d8c84]',
+                mine && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
+              )}
+              onClick={() => setMine(!mine)}
+            >
+              내 기록만
+            </button>
+          </div>
+          {historyLoading ? (
+            <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#95a29c]">
+              소비 기록을 확인하는 중...
+            </div>
+          ) : history.length === 0 ? (
+            <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#95a29c]">
+              아직 소비 기록이 없어요
+            </div>
+          ) : (
+            <div className="mt-3 grid gap-[9px]">
+              {history.map((entry) => (
+                <article
+                  className="rounded-2xl border border-[#e3ebe6] bg-white p-[15px] shadow-[0_3px_12px_#173e3505]"
+                  key={entry.id}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3>
+                        {entry.item.name} <small>× {entry.quantity}개</small>
+                      </h3>
+                      <div className="mt-1 flex items-center gap-[5px] text-[11px] text-[#89968f]">
+                        <span
+                          className="h-[7px] w-[7px] rounded-full"
+                          style={{ backgroundColor: entry.user.colorCode }}
+                        />
+                        {entry.user.name} · {formatDateTime(entry.occurredAt)}
+                        {entry.item.isShared && <b>공용</b>}
+                      </div>
+                    </div>
+                    <span className="rounded-lg bg-[#e8f1ed] px-2 py-1 text-[11px] font-bold text-[#40836c]">
+                      {entry.action === 'CONSUMED' ? '소비' : '폐기'}
+                    </span>
+                  </div>
+                  <p className="m-0 mt-3 text-[12px] text-[#718079]">
+                    처리 후 {entry.remainingQuantity}개 남음
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
       )}
       <button
         className="fixed bottom-[25px] right-[22px] grid h-14 w-14 place-items-center rounded-[18px] bg-[#173e35] text-white shadow-[0_10px_22px_#173e3544]"
@@ -250,8 +371,60 @@ export function DashboardPage({
                 : '먹은 음식으로 처리할까요?'}
             </h2>
             <p className="m-0 text-[14px] leading-[1.6] text-[#718079]">
-              다음 품목이 보관 목록에서 사라집니다.
-              <strong>{actionItem.name}</strong>
+              {actionItem.name}의 남은 수량은 {actionItem.quantity}개입니다.
+              <br />
+              {current.userName}님이 처리한 수량을 기록합니다.
+            </p>
+            <div className="mt-5 rounded-xl border border-[#e3ebe6] bg-white p-3.5">
+              <div className="flex items-center justify-between text-[12px] text-[#718079]">
+                <span>처리할 수량</span>
+                <strong className="text-[#173e35]">최대 {actionItem.quantity}개</strong>
+              </div>
+              <div className="mt-2 flex items-center justify-between rounded-xl bg-[#f4f7f5] p-1.5">
+                <button
+                  className="grid h-10 w-10 place-items-center rounded-lg bg-white text-[#4b8975] disabled:opacity-40"
+                  disabled={actionQuantity <= 1}
+                  onClick={() => setActionQuantity(Math.max(1, actionQuantity - 1))}
+                  aria-label="처리 수량 줄이기"
+                >
+                  <Minus size={16} />
+                </button>
+                <label className="flex items-center gap-2 text-lg font-extrabold text-[#173e35]">
+                  <input
+                    className="h-10 w-16 rounded-lg border border-[#dce5e0] bg-white text-center"
+                    type="number"
+                    min={1}
+                    max={actionItem.quantity}
+                    value={actionQuantity}
+                    onChange={(event) => {
+                      const next = Number(event.target.value);
+                      if (Number.isInteger(next)) {
+                        setActionQuantity(Math.min(actionItem.quantity, Math.max(1, next)));
+                      }
+                    }}
+                    aria-label="처리할 수량"
+                  />
+                  개
+                </label>
+                <button
+                  className="grid h-10 w-10 place-items-center rounded-lg bg-white text-[#4b8975] disabled:opacity-40"
+                  disabled={actionQuantity >= actionItem.quantity}
+                  onClick={() =>
+                    setActionQuantity(Math.min(actionItem.quantity, actionQuantity + 1))
+                  }
+                  aria-label="처리 수량 늘리기"
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
+            </div>
+            {actionError && (
+              <p className="m-0 mt-3 text-[13px] text-[#c24545]" role="alert">
+                {actionError}
+              </p>
+            )}
+            <p className="m-0 mt-3 text-[12px] leading-[1.6] text-[#718079]">
+              처리 후 {actionItem.quantity - actionQuantity}개가 남습니다.
             </p>
             <div className="mt-6 flex gap-2">
               <button

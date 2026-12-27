@@ -25,3 +25,11 @@ export const formatDate = (date: string) =>
   new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeZone: 'Asia/Seoul' }).format(
     new Date(date),
   );
+
+export function formatDateTime(date: string) {
+  return new Intl.DateTimeFormat('ko-KR', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Seoul',
+  }).format(new Date(date));
+}

@@ -40,8 +40,12 @@ export function ItemDetailModal({
         </div>
         <div className="my-1 mb-[22px] grid border-t border-[#e3ebe6]">
           <div>
-            <span>수량</span>
+            <span>남은 수량</span>
             <strong>{item.quantity}개</strong>
+          </div>
+          <div>
+            <span>최초 수량</span>
+            <strong>{item.initialQuantity}개</strong>
           </div>
           <div>
             <span>보관 위치</span>
