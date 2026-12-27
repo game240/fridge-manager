@@ -16,6 +16,20 @@ import { ItemEditModal } from './ItemEditModal';
 import { dday, expiryState, formatDateTime, zoneLabels } from './itemDisplay';
 import { useModalBehavior } from './useModalBehavior';
 
+function RequestErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="grid justify-items-center gap-3 px-5 py-12 text-center" role="alert">
+      <p className="m-0 text-[13px] text-[#c44545]">{message}</p>
+      <button
+        className="rounded-lg border border-[#dce5e0] bg-white px-3.5 py-2 text-[12px] font-bold text-[#36564b] transition-colors hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2"
+        onClick={onRetry}
+      >
+        다시 시도
+      </button>
+    </div>
+  );
+}
+
 export function DashboardPage({
   current,
   onLogout,
@@ -34,18 +48,24 @@ export function DashboardPage({
   const [detailItem, setDetailItem] = useState<Item | null>(null);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
   const [actionQuantity, setActionQuantity] = useState(1);
   const [actionError, setActionError] = useState('');
+  const [actionSaving, setActionSaving] = useState(false);
   const actionModalRef = useRef<HTMLElement>(null);
   useModalBehavior(actionModalRef, () => setActionItem(null), Boolean(actionItem));
   async function load() {
     setLoading(true);
+    setLoadError('');
     const query = new URLSearchParams();
     if (zone !== 'ALL') query.set('zone', zone);
     if (mine) query.set('mineUserId', String(current.userId));
     try {
       setItems(await api.items(`?${query}`));
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : '보관 목록을 불러오지 못했습니다.');
     } finally {
       setLoading(false);
     }
@@ -55,9 +75,12 @@ export function DashboardPage({
   }, [zone, mine]);
   async function loadHistory() {
     setHistoryLoading(true);
+    setHistoryError('');
     const query = mine ? `?userId=${current.userId}` : '';
     try {
       setHistory(await api.history(query));
+    } catch (err) {
+      setHistoryError(err instanceof Error ? err.message : '소비 기록을 불러오지 못했습니다.');
     } finally {
       setHistoryLoading(false);
     }
@@ -77,6 +100,7 @@ export function DashboardPage({
     setActionItem(item);
     setActionQuantity(1);
     setActionError('');
+    setActionSaving(false);
   }
   async function confirmAction() {
     if (!actionItem) {
@@ -84,6 +108,7 @@ export function DashboardPage({
     }
     const isDiscard = expiryState(actionItem.expiryDate) === 'overdue';
     setActionError('');
+    setActionSaving(true);
     try {
       if (isDiscard) {
         await api.discardItem(actionItem.id, current.userId, actionQuantity);
@@ -94,6 +119,8 @@ export function DashboardPage({
       await load();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : '처리하지 못했습니다.');
+    } finally {
+      setActionSaving(false);
     }
   }
   return (
@@ -209,6 +236,8 @@ export function DashboardPage({
             <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#95a29c]">
               냉장고를 확인하는 중...
             </div>
+          ) : loadError ? (
+            <RequestErrorState message={loadError} onRetry={load} />
           ) : items.length === 0 ? (
             <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#95a29c]">
               아직 보관 중인 음식이 없어요
@@ -286,6 +315,8 @@ export function DashboardPage({
             <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#95a29c]">
               소비 기록을 확인하는 중...
             </div>
+          ) : historyError ? (
+            <RequestErrorState message={historyError} onRetry={loadHistory} />
           ) : history.length === 0 ? (
             <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] text-[#95a29c]">
               아직 소비 기록이 없어요
@@ -435,14 +466,20 @@ export function DashboardPage({
               <button
                 className="min-h-11 flex-1 rounded-[10px] border border-[#dce5e0] bg-white px-3.5 py-2.5"
                 onClick={() => setActionItem(null)}
+                disabled={actionSaving}
               >
                 취소
               </button>
               <button
                 className="flex min-h-11 flex-1 items-center justify-center gap-2.25 rounded-xl bg-[#173e35] px-[18px] py-3.5 font-bold text-white"
                 onClick={confirmAction}
+                disabled={actionSaving}
               >
-                {expiryState(actionItem.expiryDate) === 'overdue' ? '네, 버렸어요' : '네, 먹었어요'}
+                {actionSaving
+                  ? '처리 중...'
+                  : expiryState(actionItem.expiryDate) === 'overdue'
+                    ? '네, 버렸어요'
+                    : '네, 먹었어요'}
               </button>
             </div>
           </section>

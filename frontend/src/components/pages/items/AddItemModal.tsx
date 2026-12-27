@@ -30,13 +30,19 @@ export function AddItem({
   const [quantity, setQuantity] = useState(1);
   const [isShared, setShared] = useState(false);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   async function submit() {
+    if (saving) return;
+    setSaving(true);
+    setError('');
     try {
       await api.createItem({ name, expiryDate, zone, quantity, isShared, userId });
       onAdded();
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : '등록하지 못했습니다.');
+    } finally {
+      setSaving(false);
     }
   }
   return (
@@ -146,10 +152,10 @@ export function AddItem({
         {error && <p className="m-0 text-[13px] text-[#c24545]">{error}</p>}
         <button
           className="flex w-full items-center justify-center gap-2.25 rounded-xl border border-[#173e35] bg-[#173e35] px-[18px] py-3.5 font-bold text-white transition-colors hover:bg-[#245448] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45"
-          disabled={!name.trim()}
+          disabled={!name.trim() || saving}
           onClick={submit}
         >
-          냉장고에 등록하기 <Plus size={18} />
+          {saving ? '등록 중...' : '냉장고에 등록하기'} <Plus size={18} />
         </button>
       </section>
     </div>
