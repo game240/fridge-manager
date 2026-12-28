@@ -288,10 +288,7 @@ export function DashboardPage({
             </button>
           </div>
           <div className="mx-0.5 mb-3 mt-4 flex items-center justify-between text-[12px] font-medium text-[#586a61]">
-            <span>
-              {mine ? '내 것만 · ' : ''}
-              {zoneLabels[zone]} 보관 중
-            </span>
+            <span>보관 중</span>
             <strong>{items.length}개</strong>
           </div>
           {loading ? (
