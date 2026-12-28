@@ -69,13 +69,18 @@ function Calendar({
           'flex h-(--cell-size) w-full items-center justify-center gap-1.5 text-sm font-medium',
           defaultClassNames.dropdowns,
         ),
-        dropdown_root: cn('relative rounded-(--cell-radius)', defaultClassNames.dropdown_root),
+        dropdown_root: cn(
+          'relative inline-flex h-9 w-24 items-center rounded-lg border border-[#b9d0c5] bg-[#f7faf8] shadow-sm transition-colors hover:border-[#4c9b7b] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50',
+          defaultClassNames.dropdown_root,
+        ),
         dropdown: cn(
-          'absolute inset-0 bg-oklch(1 0 0) opacity-0 dark:bg-oklch(0.205 0 0)',
+          'absolute inset-0 z-10 h-full w-full cursor-pointer appearance-none rounded-lg border-0 bg-transparent px-2.5 pr-7 text-sm font-bold text-[#173e35] opacity-100 outline-none focus:ring-2 focus:ring-[#4c9b7b]/20 dark:text-white',
           defaultClassNames.dropdown,
         ),
+        months_dropdown: cn('min-w-20', defaultClassNames.months_dropdown),
+        years_dropdown: cn('min-w-24', defaultClassNames.years_dropdown),
         caption_label: cn(
-          'font-medium select-none',
+          'pointer-events-none z-0 flex w-full items-center justify-between whitespace-nowrap px-2.5 pr-2.5 font-bold text-[#173e35] select-none [&>svg]:size-3.5 [&>svg]:text-[#586a61] dark:text-white dark:[&>svg]:text-[#dce5e0]',
           captionLayout === 'label'
             ? 'text-sm'
             : 'flex items-center gap-1 rounded-(--cell-radius) text-sm [&>svg]:size-3.5 [&>svg]:text-oklch(0.556 0 0) dark:[&>svg]:text-oklch(0.708 0 0)',

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CalendarDays } from 'lucide-react';
+import { ko } from 'react-day-picker/locale';
 import { cn } from '../../../utils/cn';
 import { Calendar } from '../../atoms/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '../../atoms/popover';
@@ -32,6 +33,10 @@ export function DateField({
 }) {
   const [open, setOpen] = useState(false);
   const selectedDate = parseDate(value);
+  const currentYear = new Date().getFullYear();
+  const selectedYear = selectedDate?.getFullYear() ?? currentYear;
+  const startMonth = new Date(Math.min(currentYear - 1, selectedYear), 0, 1);
+  const endMonth = new Date(Math.max(currentYear + 10, selectedYear), 11, 1);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -53,6 +58,11 @@ export function DateField({
       <PopoverContent align="start" className="w-auto">
         <Calendar
           mode="single"
+          captionLayout="dropdown"
+          locale={ko}
+          startMonth={startMonth}
+          endMonth={endMonth}
+          formatters={{ formatYearDropdown: (year) => `${year.getFullYear()}년` }}
           selected={selectedDate}
           onSelect={(date) => {
             if (!date) return;
