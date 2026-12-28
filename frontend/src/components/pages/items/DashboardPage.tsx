@@ -270,8 +270,10 @@ export function DashboardPage({
             </div>
             <button
               className={cn(
-                'flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-[#dce5e0] bg-transparent px-2 py-1.5 text-[14px] font-semibold text-[#586a61]',
-                mine && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
+                'flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg border px-2 py-1.5 text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
+                mine
+                  ? 'border-[#173e35] bg-[#173e35] font-bold text-white shadow-[0_2px_8px_#173e3533] hover:border-[#245448] hover:bg-[#245448]'
+                  : 'border-[#b9d0c5] bg-white font-semibold text-[#586a61] shadow-[0_1px_2px_#173e3512] hover:border-[#4c9b7b] hover:bg-[#f7faf8]',
               )}
               onClick={() => setMine(!mine)}
               aria-pressed={mine}
@@ -357,10 +359,13 @@ export function DashboardPage({
             <span>소비 기록</span>
             <button
               className={cn(
-                'flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-[#dce5e0] bg-transparent px-2 py-1.5 text-[14px] font-semibold text-[#586a61]',
-                mine && 'bg-white font-bold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
+                'flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg border px-2 py-1.5 text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2',
+                mine
+                  ? 'border-[#173e35] bg-[#173e35] font-bold text-white shadow-[0_2px_8px_#173e3533] hover:border-[#245448] hover:bg-[#245448]'
+                  : 'border-[#b9d0c5] bg-white font-semibold text-[#586a61] shadow-[0_1px_2px_#173e3512] hover:border-[#4c9b7b] hover:bg-[#f7faf8]',
               )}
               onClick={() => setMine(!mine)}
+              aria-pressed={mine}
             >
               내 기록만
             </button>

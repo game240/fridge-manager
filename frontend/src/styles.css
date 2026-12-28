@@ -56,7 +56,6 @@ select {
 }
 button {
   cursor: pointer;
-  border: 0;
 }
 .tooltip-content {
   z-index: 50;
