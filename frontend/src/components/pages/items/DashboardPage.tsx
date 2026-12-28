@@ -220,7 +220,10 @@ export function DashboardPage({
               view === 'stored' &&
                 'bg-white font-semibold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
             )}
-            onClick={() => setView('stored')}
+            onClick={() => {
+              setMine(false);
+              setView('stored');
+            }}
           >
             보관 중
           </button>
@@ -230,7 +233,10 @@ export function DashboardPage({
               view === 'history' &&
                 'bg-white font-semibold text-[#183e35] shadow-[0_2px_8px_#193e3512]',
             )}
-            onClick={() => setView('history')}
+            onClick={() => {
+              setMine(false);
+              setView('history');
+            }}
           >
             <HistoryIcon size={14} /> 소비 기록
           </button>
