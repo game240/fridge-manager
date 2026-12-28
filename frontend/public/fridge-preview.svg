@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
+  <title id="title">공용 냉장고 반출입 관리 체계</title>
+  <desc id="description">함께 쓰는 냉장고의 보관 물품과 소비 기록을 한눈에 관리합니다.</desc>
+  <rect width="1200" height="630" rx="48" fill="#f4f8f5"/>
+  <circle cx="1030" cy="110" r="210" fill="#dceee5"/>
+  <circle cx="180" cy="560" r="260" fill="#e7f2ec"/>
+  <g transform="translate(150 135)">
+    <rect width="210" height="310" rx="28" fill="#173e35"/>
+    <path d="M105 24v262" stroke="#8ec5ae" stroke-width="8" stroke-linecap="round"/>
+    <path d="M82 98h12M82 212h12" stroke="#f4f8f5" stroke-width="8" stroke-linecap="round"/>
+    <path d="M135 98h12M135 212h12" stroke="#8ec5ae" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <text x="450" y="265" fill="#173e35" font-family="Arial, 'Noto Sans KR', sans-serif" font-size="54" font-weight="800">공용 냉장고</text>
+  <text x="450" y="340" fill="#36564b" font-family="Arial, 'Noto Sans KR', sans-serif" font-size="34" font-weight="600">반출입 관리 체계</text>
+  <text x="450" y="408" fill="#586a61" font-family="Arial, 'Noto Sans KR', sans-serif" font-size="25">보관 물품과 소비 기록을 한눈에 관리해요</text>
+</svg>
