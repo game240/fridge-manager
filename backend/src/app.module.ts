@@ -10,7 +10,27 @@ import { AlertsModule } from './alerts.module';
 import { Public } from './public.decorator';
 import { Controller, Get } from '@nestjs/common';
 @Controller('health')
-class HealthController { @Public() @Get() check() { return { status: 'ok' }; } }
-@Module({ imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../.env'] }), ServeStaticModule.forRoot({ rootPath: join(__dirname, '../../../frontend/dist'), exclude: ['/api*'] }), PrismaModule, AuthModule, UsersModule, ItemsModule, AlertsModule], controllers: [HealthController] })
-export class AppModule {}
+class HealthController {
+  @Public() @Get() check() {
+    return { status: 'ok' };
+  }
+}
+const environment = process.env.NODE_ENV === 'production' ? 'production' : 'development';
+const environmentFiles = [`.env.${environment}`, `../.env.${environment}`, '.env', '../.env'];
 
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: environmentFiles }),
+    ServeStaticModule.forRoot({
+      rootPath: join(__dirname, '../../../frontend/dist'),
+      exclude: ['/api*'],
+    }),
+    PrismaModule,
+    AuthModule,
+    UsersModule,
+    ItemsModule,
+    AlertsModule,
+  ],
+  controllers: [HealthController],
+})
+export class AppModule {}

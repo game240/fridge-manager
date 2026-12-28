@@ -4,12 +4,12 @@
   "scripts": {
     "build": "prisma generate && nest build",
     "start": "node dist/src/main.js",
-    "start:dev": "PORT=3000 nest start --watch",
+    "start:dev": "NODE_ENV=development PORT=3000 nest start --watch",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "jest --runInBand",
-    "prisma:generate": "dotenv -e ../.env -- prisma generate",
-    "prisma:migrate": "dotenv -e ../.env -- prisma migrate dev --name init",
-    "prisma:seed": "dotenv -e ../.env -- tsx prisma/seed.ts"
+    "prisma:generate": "dotenv -e ../.env.development -- prisma generate",
+    "prisma:migrate": "dotenv -e ../.env.development -- prisma migrate dev --name init",
+    "prisma:seed": "dotenv -e ../.env.development -- tsx prisma/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
@@ -41,4 +41,3 @@
     "typescript": "^5.7.2"
   }
 }
-

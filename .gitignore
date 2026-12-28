@@ -2,6 +2,10 @@ node_modules/
 dist/
 coverage/
 .env
+.env.development
+.env.production
+!.env.development.example
+!.env.production.example
 *.db
 *.db-journal
 *.tsbuildinfo

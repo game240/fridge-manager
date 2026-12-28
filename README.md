@@ -4,9 +4,9 @@ A mobile-first PWA for a small trusted group to register and consume shared refr
 
 ## Local development
 
-1. Copy `.env.example` to `.env` and set `ACCESS_CODE`.
+1. Copy `.env.development.example` to `.env.development` and set `ACCESS_CODE`.
 2. Install dependencies with `pnpm install`.
-   The Prisma scripts load the root `.env` automatically.
+   The local Nest and Prisma scripts load `.env.development` automatically.
 3. Generate Prisma Client with `pnpm --filter fridge-manager-backend prisma:generate`.
 4. Create the SQLite schema with `DATABASE_URL="file:./data/fridge.db" pnpm --filter fridge-manager-backend prisma:migrate`.
 5. Seed sample members and items with `pnpm --filter fridge-manager-backend prisma:seed`.
@@ -25,11 +25,11 @@ pnpm --filter fridge-manager-backend prisma:seed
 
 ## Docker
 
-Set `ACCESS_CODE` in the environment, then run `docker compose up --build`. SQLite is persisted in `./data/fridge.db`.
+Copy `.env.production.example` to `.env.production`, set `ACCESS_CODE`, then run `docker compose --env-file .env.production up --build`. SQLite is persisted in `./data/fridge.db` on the host and mounted at `/app/data` in the container.
 
 ## GitHub Actions deployment
 
-The `main` branch workflow verifies the project, uploads the source to the mini PC through Cloudflare Access SSH, and rebuilds the Docker Compose service. The mini PC keeps its local `.env` and `data/` directory during deployment.
+The `main` branch workflow verifies the project, uploads the source to the mini PC through Cloudflare Access SSH, and rebuilds the Docker Compose service. The mini PC keeps its local `.env.production` and `data/` directory during deployment.
 
 Add these GitHub Actions secrets before enabling deployment.
 
@@ -44,7 +44,7 @@ DEPLOY_PATH
 
 Set `DEPLOY_PATH` to the real project path on the mini PC, for example `/home/cjh64866/projects/fridge-manager`.
 
-The mini PC `.env` should contain the production port and origins.
+The mini PC `.env.production` should contain the production port and origins.
 
 ```env
 PORT=3100
@@ -62,7 +62,9 @@ ingress:
   - service: http_status:404
 ```
 
-The workflow does not upload `.env` or `data/`, so the access code and SQLite database remain on the mini PC.
+The workflow does not upload `.env`, `.env.development`, `.env.production`, or `data/`, so the access code and SQLite database remain on the mini PC.
+
+When migrating an existing deployment, rename the remote `.env` to `.env.production` and set `DATABASE_URL=file:/app/data/fridge.db` before the next deployment.
 
 Paste the complete contents of the deployment private key into `SSH_PRIVATE_KEY`, including the `BEGIN OPENSSH PRIVATE KEY` and `END OPENSSH PRIVATE KEY` lines. Keep the original line breaks. Do not paste the `.pub` file.
 
@@ -74,7 +76,7 @@ Stop the service before copying `data/fridge.db` to a backup location. Restore b
 
 Production SQLite data must be stored in the host `data/` directory and mounted into the container at `/app/data`.
 
-Use an absolute database URL in the production `.env` file.
+Use an absolute database URL in the production `.env.production` file.
 
 ```env
 DATABASE_URL=file:/app/data/fridge.db
@@ -89,7 +91,7 @@ Run these commands on the production host during a short maintenance window. Rep
 ```bash
 cd <DEPLOY_PATH>
 mkdir -p data/backups
-docker compose stop fridge-manager
+docker compose --env-file .env.production stop fridge-manager
 
 docker cp <CONTAINER_ID>:/app/backend/prisma/data/fridge.db \
   "data/backups/fridge.db.before-switch.$(date +%Y%m%d-%H%M%S)"
@@ -98,18 +100,18 @@ docker cp <CONTAINER_ID>:/app/backend/prisma/data/fridge.db data/fridge.db
 sqlite3 data/fridge.db 'PRAGMA integrity_check;'
 ```
 
-The integrity check must return `ok`. Update the production `.env` to use `file:/app/data/fridge.db`, then recreate the service.
+The integrity check must return `ok`. Update the production `.env.production` to use `file:/app/data/fridge.db`, then recreate the service.
 
 ```bash
-docker compose up -d --force-recreate
-docker compose ps
+docker compose --env-file .env.production up -d --force-recreate
+docker compose --env-file .env.production ps
 curl --fail http://localhost:3100/api/health
 ```
 
 Confirm that the running container uses the persistent mount.
 
 ```bash
-CONTAINER_ID=$(docker compose ps -q fridge-manager)
+CONTAINER_ID=$(docker compose --env-file .env.production ps -q fridge-manager)
 docker inspect "$CONTAINER_ID" \
   --format '{{range .Mounts}}{{println .Source "->" .Destination}}{{end}}'
 docker exec "$CONTAINER_ID" sh -lc \
@@ -139,4 +141,3 @@ Prisma Studio writes changes to the database immediately. Direct edits to `quant
 ## Scope
 
 The MVP uses a shared access code and named users. It does not provide individual authentication, image uploads, or external messenger delivery.
-
