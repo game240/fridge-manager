@@ -13,10 +13,7 @@ export function EntryPage({ onReady }: { onReady: (value: EntryValue) => void })
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState('');
-  const [newName, setNewName] = useState('');
-  const [color, setColor] = useState('#2563EB');
   const [verifying, setVerifying] = useState(false);
-  const [creating, setCreating] = useState(false);
 
   async function verify() {
     if (verifying) return;
@@ -32,20 +29,6 @@ export function EntryPage({ onReady }: { onReady: (value: EntryValue) => void })
       setError(err instanceof Error ? err.message : '입장할 수 없습니다.');
     } finally {
       setVerifying(false);
-    }
-  }
-
-  async function create() {
-    if (creating) return;
-    setError('');
-    setCreating(true);
-    try {
-      const user = await api.createUser(newName.trim(), color, code.trim());
-      onReady({ accessCode: code.trim(), userId: user.id, userName: user.name });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '사용자를 만들 수 없습니다.');
-    } finally {
-      setCreating(false);
     }
   }
 
@@ -107,31 +90,6 @@ export function EntryPage({ onReady }: { onReady: (value: EntryValue) => void })
               이 이름으로 시작하기 <Check size={18} />
             </Button>
           )}
-          <div className="flex flex-wrap items-center gap-[7px] text-[12px] font-medium text-[#586a61]">
-            <span>새 이름</span>
-            <Input
-              className="h-10 w-auto min-w-28 flex-1 py-2.5"
-              value={newName}
-              onChange={(event) => setNewName(event.target.value)}
-              placeholder="이름"
-              aria-label="새 이름"
-            />
-            <input
-              className="h-10 w-10 shrink-0 cursor-pointer rounded-[10px] border border-[#dce5e0] bg-white p-1"
-              type="color"
-              value={color}
-              onChange={(event) => setColor(event.target.value)}
-              aria-label="이름 색상"
-            />
-            <Button
-              variant="outline"
-              className="min-h-10 rounded-[10px] px-3.5 py-2.5"
-              onClick={create}
-              disabled={creating}
-            >
-              {creating ? '추가 중...' : '추가'}
-            </Button>
-          </div>
         </div>
       )}
       {error && (

@@ -76,12 +76,6 @@ export const api = {
   verify: (code: string) =>
     request<{ valid: boolean }>('/auth/verify', { method: 'POST', body: JSON.stringify({ code }) }),
   users: (accessCode?: string) => request<User[]>('/users', {}, accessCode),
-  createUser: (name: string, colorCode: string, accessCode?: string) =>
-    request<User>(
-      '/users',
-      { method: 'POST', body: JSON.stringify({ name, colorCode }) },
-      accessCode,
-    ),
   items: (params: string) => request<Item[]>(`/items${params}`),
   expiryItems: (state: ExpiryItemState, zone?: string, mineUserId?: number) => {
     const query = new URLSearchParams({ state });
