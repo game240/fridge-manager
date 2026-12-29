@@ -324,8 +324,10 @@ export function DashboardPage({
                       {dday(item.expiryDate)}
                     </span>
                     <div className="min-w-0">
-                      <h3 className="break-words">
-                        {item.name} <small className="font-medium">× {item.quantity}개 남음</small>
+                      <h3 className="flex flex-wrap items-center gap-1.5">
+                        <span className="break-words">{item.name}</span>
+                        <ItemScopeBadge isShared={item.isShared} />
+                        <small className="font-medium">× {item.quantity}개 남음</small>
                       </h3>
                       <div className="flex items-center gap-[5px] text-[11px] font-medium text-[#586a61]">
                         <span
@@ -333,7 +335,6 @@ export function DashboardPage({
                           style={{ backgroundColor: item.user.colorCode }}
                         />
                         {item.user.name}
-                        <ItemScopeBadge isShared={item.isShared} />
                       </div>
                     </div>
                   </div>
@@ -392,17 +393,31 @@ export function DashboardPage({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="break-words">
-                        {entry.item.name}{' '}
+                      <h3 className="flex flex-wrap items-center gap-1.5">
+                        <span className="break-words">{entry.item.name}</span>
+                        <ItemScopeBadge isShared={entry.item.isShared} />
                         <small className="font-medium">× {entry.quantity}개</small>
                       </h3>
-                      <div className="mt-1 flex flex-wrap items-center gap-[5px] text-[11px] font-medium text-[#586a61]">
-                        <span
-                          className="h-[7px] w-[7px] rounded-full"
-                          style={{ backgroundColor: entry.user.colorCode }}
-                        />
-                        {entry.user.name} · {formatDateTime(entry.occurredAt)}
-                        <ItemScopeBadge isShared={entry.item.isShared} />
+                      <div className="mt-1 grid gap-1 text-[11px] font-medium text-[#586a61]">
+                        <div className="flex flex-wrap items-center gap-1">
+                          <span className="font-bold text-[#36564b]">주인</span>
+                          <span
+                            className="size-2 rounded-full"
+                            style={{ backgroundColor: entry.item.user.colorCode }}
+                          />
+                          {entry.item.user.name}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <span className="font-bold text-[#36564b]">
+                            {entry.action === 'CONSUMED' ? '먹은 사람' : '처리한 사람'}
+                          </span>
+                          <span
+                            className="size-2 rounded-full"
+                            style={{ backgroundColor: entry.user.colorCode }}
+                          />
+                          {entry.user.name}
+                        </div>
+                        <span className="text-[#74847c]">{formatDateTime(entry.occurredAt)}</span>
                       </div>
                     </div>
                     <span
