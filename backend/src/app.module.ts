@@ -7,6 +7,7 @@ import { AuthModule } from './auth.module';
 import { UsersModule } from './users.module';
 import { ItemsModule } from './items.module';
 import { AlertsModule } from './alerts.module';
+import { OcrModule } from './ocr.module';
 import { Public } from './public.decorator';
 import { Controller, Get } from '@nestjs/common';
 @Controller('health')
@@ -16,7 +17,13 @@ class HealthController {
   }
 }
 const environment = process.env.NODE_ENV === 'production' ? 'production' : 'development';
-const environmentFiles = [`.env.${environment}`, `../.env.${environment}`, '.env', '../.env'];
+const backendRoot = join(__dirname, '../..');
+const projectRoot = join(backendRoot, '..');
+const environmentFiles = [
+  join(backendRoot, '.env'),
+  join(projectRoot, `.env.${environment}`),
+  join(projectRoot, '.env'),
+];
 
 @Module({
   imports: [
@@ -30,6 +37,7 @@ const environmentFiles = [`.env.${environment}`, `../.env.${environment}`, '.env
     UsersModule,
     ItemsModule,
     AlertsModule,
+    OcrModule,
   ],
   controllers: [HealthController],
 })
