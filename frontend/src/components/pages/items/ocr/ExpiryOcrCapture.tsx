@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Camera, LoaderCircle, RotateCcw } from 'lucide-react';
+import { Camera, LoaderCircle } from 'lucide-react';
 import { cn } from '../../../../utils/cn';
 import { parseExpiryWithLlm, shouldUseLlm } from './llmExpiryParser';
 import { recognizeExpiry } from './ocrEngine';
@@ -20,18 +20,15 @@ export function ExpiryOcrCapture({ onDateDetected }: ExpiryOcrCaptureProps) {
   const [status, setStatus] = useState<OcrStatus>('idle');
   const [error, setError] = useState('');
   const [candidates, setCandidates] = useState<ExpiryDateCandidate[]>([]);
-  const [rawText, setRawText] = useState<string[]>([]);
 
   async function recognize(file: File) {
     setError('');
     setCandidates([]);
-    setRawText([]);
     setStatus('loading');
     try {
       setStatus('recognizing');
       const result = await recognizeExpiry(file);
       let candidates = result.candidates;
-      setRawText(result.rawText);
       if (shouldUseLlm(result)) {
         setStatus('parsing');
         try {
@@ -123,18 +120,6 @@ export function ExpiryOcrCapture({ onDateDetected }: ExpiryOcrCaptureProps) {
         <p className="m-0 text-[12px] text-[#c24545]" role="alert">
           {error}
         </p>
-      )}
-      {rawText.length > 0 && candidates.length > 0 && (
-        <div className="flex items-center justify-between gap-2 text-[11px] text-[#687a72]">
-          <span className="min-w-0 truncate">읽은 글자: {rawText.join(' ')}</span>
-          <button
-            type="button"
-            className="flex shrink-0 items-center gap-1 font-bold text-[#4b8975] hover:text-[#31755e]"
-            onClick={() => inputRef.current?.click()}
-          >
-            <RotateCcw size={13} /> 다시 찍기
-          </button>
-        </div>
       )}
     </div>
   );

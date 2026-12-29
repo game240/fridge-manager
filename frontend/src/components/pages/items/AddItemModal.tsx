@@ -10,7 +10,6 @@ import { SharedItemSwitch } from './SharedItemSwitch';
 import { useBodyScrollLock } from './useBodyScrollLock';
 import { useModalBehavior } from './useModalBehavior';
 import { ExpiryOcrCapture } from './ocr/ExpiryOcrCapture';
-import type { ExpiryDateCandidate } from './ocr/ocrTypes';
 
 const quickNames = ['우유', '계란', '두부', '닭가슴살', '반찬', '김치'];
 
@@ -32,7 +31,6 @@ export function AddItem({
   const [quantity, setQuantity] = useState(1);
   const [isShared, setShared] = useState(false);
   const [error, setError] = useState('');
-  const [ocrNotice, setOcrNotice] = useState('');
   const [saving, setSaving] = useState(false);
   async function submit() {
     if (saving) return;
@@ -122,17 +120,10 @@ export function AddItem({
           </div>
           <DateField value={expiryDate} label="유통기한" onChange={setExpiryDate} />
           <ExpiryOcrCapture
-            onDateDetected={(date, candidate: ExpiryDateCandidate) => {
+            onDateDetected={(date) => {
               setExpiryDate(date);
-              setOcrNotice(`인식한 날짜 ${date}를 입력했어요.`);
-              if (candidate.label === 'unknown') {
-                setOcrNotice(
-                  `인식한 날짜 ${date}를 입력했어요. 저장 전에 유통기한인지 확인해 주세요.`,
-                );
-              }
             }}
           />
-          {ocrNotice && <p className="m-0 text-[12px] font-medium text-[#31755e]">{ocrNotice}</p>}
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="grid gap-2 font-medium">
