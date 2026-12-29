@@ -62,13 +62,14 @@ jobs:
             --exclude='.env' \
             --exclude='.env.development' \
             --exclude='.env.production' \
+            --exclude='backend/.env' \
             --exclude='data/' \
             --exclude='node_modules/' \
             --exclude='**/node_modules/' \
             --exclude='dist/' \
             --exclude='**/dist/' \
             ./ fridge-manager-host:"$DEPLOY_PATH/"
-          ssh fridge-manager-host "cd '$DEPLOY_PATH' && docker compose --env-file .env.production up -d --build && docker compose --env-file .env.production ps"
+          ssh fridge-manager-host "cd '$DEPLOY_PATH' && test -f backend/.env && docker compose --env-file .env.production up -d --build && docker compose --env-file .env.production ps"
           for attempt in {1..12}; do
             if ssh fridge-manager-host "curl --fail --silent --show-error http://localhost:3100/api/health"; then
               exit 0

@@ -9,6 +9,7 @@ import { dateAfter } from './itemDisplay';
 import { SharedItemSwitch } from './SharedItemSwitch';
 import { useBodyScrollLock } from './useBodyScrollLock';
 import { useModalBehavior } from './useModalBehavior';
+import { ExpiryOcrCapture } from './ocr/ExpiryOcrCapture';
 
 const quickNames = ['우유', '계란', '두부', '닭가슴살', '반찬', '김치'];
 
@@ -118,6 +119,11 @@ export function AddItem({
             ))}
           </div>
           <DateField value={expiryDate} label="유통기한" onChange={setExpiryDate} />
+          <ExpiryOcrCapture
+            onDateDetected={(date) => {
+              setExpiryDate(date);
+            }}
+          />
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="grid gap-2 font-medium">
