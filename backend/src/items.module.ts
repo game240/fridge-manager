@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Module,
   NotFoundException,
@@ -131,11 +132,25 @@ class ItemsController {
     if (body.expiryDate) data.expiryDate = parseKstDate(body.expiryDate);
     return this.prisma.fridgeItem.update({ where: { id }, data, include: { user: true } });
   }
-  @Delete(':id') async remove(@Param('id', ParseIntPipe) id: number) {
-    const item = await this.prisma.fridgeItem.findUnique({ where: { id } });
+  @Delete(':id') async remove(@Param('id', ParseIntPipe) id: number, @Query('userId') userId?: string) {
+    const requestedUserId = Number(userId);
+    if (!Number.isInteger(requestedUserId) || requestedUserId <= 0) {
+      throw new BadRequestException('User ID is required');
+    }
+    const item = await this.prisma.fridgeItem.findUnique({
+      where: { id },
+      include: { _count: { select: { history: true } } },
+    });
     if (!item) throw new NotFoundException('Item not found');
+    if (item.userId !== requestedUserId) {
+      throw new ForbiddenException('Only the item owner can delete this item');
+    }
     if (item.status !== 'STORED') throw new BadRequestException('Processed items cannot be deleted');
-    return this.prisma.fridgeItem.delete({ where: { id } });
+    if (item._count.history > 0) {
+      throw new BadRequestException('Items with history cannot be deleted');
+    }
+    await this.prisma.fridgeItem.delete({ where: { id } });
+    return { id };
   }
 }
 @Module({ controllers: [ItemsController] })
