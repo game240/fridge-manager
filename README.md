@@ -24,10 +24,10 @@ The backend accepts an OpenAI-compatible chat-completions endpoint, including a 
 
 ```env
 EXPIRY_LLM_ENABLED=true
-EXPIRY_LLM_BASE_URL=http://localhost:8000/v1
-EXPIRY_LLM_MODEL=your-model-name
+EXPIRY_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+EXPIRY_LLM_MODEL=gemini-3.5-flash-lite
 EXPIRY_LLM_API_KEY=
-EXPIRY_LLM_TIMEOUT_MS=5000
+EXPIRY_LLM_TIMEOUT_MS=10000
 ```
 
 Keep these values in `backend/.env`. Do not put the API key in a `VITE_*` variable.
@@ -42,11 +42,11 @@ pnpm --filter fridge-manager-backend prisma:seed
 
 ## Docker
 
-Copy `.env.production.example` to `.env.production`, set `ACCESS_CODE`, then run `docker compose --env-file .env.production up --build`. SQLite is persisted in `./data/fridge.db` on the host and mounted at `/app/data` in the container.
+Copy `.env.production.example` to `.env.production`, copy `backend/.env.example` to `backend/.env`, set `ACCESS_CODE` and the backend LLM values, then run `docker compose --env-file .env.production up --build`. SQLite is persisted in `./data/fridge.db` on the host and mounted at `/app/data` in the container.
 
 ## GitHub Actions deployment
 
-The `main` branch workflow verifies the project, uploads the source to the mini PC through Cloudflare Access SSH, and rebuilds the Docker Compose service. The mini PC keeps its local `.env.production` and `data/` directory during deployment.
+The `main` branch workflow verifies the project, uploads the source to the mini PC through Cloudflare Access SSH, and rebuilds the Docker Compose service. The mini PC keeps its local `.env.production`, `backend/.env`, and `data/` directory during deployment.
 
 Add these GitHub Actions secrets before enabling deployment.
 
@@ -61,7 +61,7 @@ DEPLOY_PATH
 
 Set `DEPLOY_PATH` to the real project path on the mini PC, for example `/home/cjh64866/projects/fridge-manager`.
 
-The mini PC `.env.production` should contain the production port and origins.
+The mini PC `.env.production` should contain the production port and origins. The mini PC `backend/.env` should contain the Gemini or other LLM provider settings.
 
 ```env
 PORT=3100
@@ -79,7 +79,7 @@ ingress:
   - service: http_status:404
 ```
 
-The workflow does not upload `.env`, `.env.development`, `.env.production`, or `data/`, so the access code and SQLite database remain on the mini PC.
+The workflow does not upload `.env`, `.env.development`, `.env.production`, `backend/.env`, or `data/`, so access codes, LLM keys, and SQLite data remain on the mini PC.
 
 When migrating an existing deployment, rename the remote `.env` to `.env.production` and set `DATABASE_URL=file:/app/data/fridge.db` before the next deployment.
 
