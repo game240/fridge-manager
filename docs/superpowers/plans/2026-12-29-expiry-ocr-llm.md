@@ -21,7 +21,7 @@
 - OCR line에 `text`, `score`, `box`를 포함
 - 규칙 기반 파서의 `needsConfirmation`과 후보 이유를 유지
 - LLM 호출 조건을 순수 함수로 분리
-- 명확한 단일 후보에서는 LLM 호출을 건너뜀
+- OCR line이 하나라도 있으면 전체 OCR 결과를 LLM 호출 대상으로 표시
 
 완료 기준
 
@@ -84,7 +84,7 @@
 
 작업
 
-- 애매한 후보일 때만 `/api/ocr/expiry/parse` 호출
+- OCR line이 있으면 `/api/ocr/expiry/parse` 호출
 - 응답이 유효하면 후보 또는 자동 입력 제안으로 반영
 - `needsConfirmation`이 참이면 선택 UI 유지
 - 오류·timeout은 기존 규칙 기반 후보 UI로 복귀

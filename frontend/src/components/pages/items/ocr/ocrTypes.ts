@@ -9,9 +9,16 @@ export type ExpiryDateCandidate = {
   needsConfirmation?: boolean;
 };
 
+export type OcrLine = {
+  text: string;
+  score?: number;
+  box?: [number, number][];
+};
+
 export type ExpiryOcrResult = {
   candidates: ExpiryDateCandidate[];
   rawText: string[];
+  lines: OcrLine[];
 };
 
-export type OcrStatus = 'idle' | 'loading' | 'recognizing' | 'error';
+export type OcrStatus = 'idle' | 'loading' | 'recognizing' | 'parsing' | 'error';

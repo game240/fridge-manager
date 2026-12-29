@@ -27,6 +27,21 @@ export type ExpiryItemsResponse = {
   count: number;
   items: Item[];
 };
+export type OcrLinePayload = {
+  text: string;
+  score?: number;
+  box?: [number, number][];
+};
+export type ExpiryLlmParseResponse = {
+  enabled: boolean;
+  result: {
+    expiryDate: string;
+    label: 'expiry' | 'best_before' | 'unknown';
+    confidence: number;
+    evidence: string;
+    needsConfirmation: boolean;
+  } | null;
+};
 export type UpdateItemPayload = Partial<Pick<Item, 'quantity' | 'isShared' | 'zone'>> & {
   name?: string;
   expiryDate?: string;
@@ -98,4 +113,9 @@ export const api = {
     }),
   updateItem: (id: number, data: UpdateItemPayload) =>
     request<Item>(`/items/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  parseExpiry: (data: { lines: OcrLinePayload[]; today: string; timezone: 'Asia/Seoul' }) =>
+    request<ExpiryLlmParseResponse>('/ocr/expiry/parse', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 };

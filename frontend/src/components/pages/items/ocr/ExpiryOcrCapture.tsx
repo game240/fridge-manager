@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Camera, LoaderCircle, RotateCcw } from 'lucide-react';
 import { cn } from '../../../../utils/cn';
+import { parseExpiryWithLlm, shouldUseLlm } from './llmExpiryParser';
 import { recognizeExpiry } from './ocrEngine';
 import type { ExpiryDateCandidate, OcrStatus } from './ocrTypes';
 
@@ -11,6 +12,7 @@ type ExpiryOcrCaptureProps = {
 const statusMessages: Record<Exclude<OcrStatus, 'idle' | 'error'>, string> = {
   loading: '문자 인식 기능을 준비하고 있어요...',
   recognizing: '사진에서 유통기한을 찾고 있어요...',
+  parsing: '인식한 날짜의 의미를 확인하고 있어요...',
 };
 
 export function ExpiryOcrCapture({ onDateDetected }: ExpiryOcrCaptureProps) {
@@ -28,16 +30,26 @@ export function ExpiryOcrCapture({ onDateDetected }: ExpiryOcrCaptureProps) {
     try {
       setStatus('recognizing');
       const result = await recognizeExpiry(file);
+      let candidates = result.candidates;
       setRawText(result.rawText);
-      setCandidates(result.candidates);
+      if (shouldUseLlm(result)) {
+        setStatus('parsing');
+        try {
+          const llmCandidate = await parseExpiryWithLlm(result);
+          if (llmCandidate) candidates = [llmCandidate];
+        } catch {
+          // Keep the rule-based candidates when the optional LLM parser is unavailable.
+        }
+      }
+      setCandidates(candidates);
       const preferredCandidate =
-        result.candidates.find((candidate) => candidate.rangeRole === 'end') ??
-        (result.candidates.length === 1 ? result.candidates[0] : undefined);
+        candidates.find((candidate) => candidate.rangeRole === 'end') ??
+        (candidates.length === 1 ? candidates[0] : undefined);
       if (preferredCandidate && !preferredCandidate.needsConfirmation) {
         setCandidates([preferredCandidate]);
         const candidate = preferredCandidate;
         onDateDetected(candidate.normalizedDate, candidate);
-      } else if (result.candidates.length === 0) {
+      } else if (candidates.length === 0) {
         setError('유통기한 날짜를 찾지 못했어요. 날짜가 잘 보이게 다시 찍어 주세요.');
       }
     } catch {
@@ -70,15 +82,15 @@ export function ExpiryOcrCapture({ onDateDetected }: ExpiryOcrCaptureProps) {
         className={cn(
           'flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-[#9bcab5] bg-[#e8f1ed] px-3 py-2 text-[12px] font-bold text-[#31755e] transition-colors hover:bg-[#dceee5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
         )}
-        disabled={status === 'loading' || status === 'recognizing'}
+        disabled={status !== 'idle' && status !== 'error'}
         onClick={() => inputRef.current?.click()}
       >
-        {status === 'loading' || status === 'recognizing' ? (
+        {status !== 'idle' && status !== 'error' ? (
           <LoaderCircle className="animate-spin" size={16} />
         ) : (
           <Camera size={16} />
         )}
-        {status === 'loading' || status === 'recognizing'
+        {status !== 'idle' && status !== 'error'
           ? statusMessages[status]
           : '사진으로 유통기한 입력'}
       </button>

@@ -15,6 +15,22 @@ A mobile-first PWA for a small trusted group to register and consume shared refr
 
 The API is served under `/api`. The frontend sends the shared code in the `x-access-code` header after entry verification.
 
+### Optional expiry LLM parser
+
+Browser OCR sends all recognized lines, scores, and text-box coordinates to `POST /api/ocr/expiry/parse` when at least one OCR line is available. The image stays in the browser. The LLM parser is disabled by default and falls back to the existing candidate picker when it is disabled, times out, or returns an invalid response.
+
+The backend accepts an OpenAI-compatible chat-completions endpoint, including a vLLM server.
+
+```env
+EXPIRY_LLM_ENABLED=true
+EXPIRY_LLM_BASE_URL=http://localhost:8000/v1
+EXPIRY_LLM_MODEL=your-model-name
+EXPIRY_LLM_API_KEY=
+EXPIRY_LLM_TIMEOUT_MS=5000
+```
+
+Keep these values in the server `.env.development` or `.env.production` file. Do not put the API key in a `VITE_*` variable.
+
 If `prisma migrate dev` reports only `Error: Schema engine error` in a restricted container, create the SQLite schema with the system SQLite client:
 
 ```bash

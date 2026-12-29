@@ -1,6 +1,6 @@
 import type { OcrResultItem, PaddleOCR } from '@paddleocr/paddleocr-js';
 import { parseExpiryCandidates } from './expiryDateParser';
-import type { ExpiryOcrResult } from './ocrTypes';
+import type { ExpiryOcrResult, OcrLine } from './ocrTypes';
 
 type OcrEngine = Awaited<ReturnType<typeof PaddleOCR.create>>;
 
@@ -8,13 +8,19 @@ let enginePromise: Promise<OcrEngine> | null = null;
 const wasmPaths = import.meta.env.DEV
   ? 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/'
   : '/ocr-runtime/';
+// PaddleOCR.js expects an ONNX tar archive. The official Korean archive uses Paddle weights,
+// so this mirror provides the same model with inference.onnx and inference.yml.
+const koreanRecognitionModelAsset = {
+  url: 'https://huggingface.co/LunarOilRig/paddleocr-onnx/resolve/e6fe11fd12923086bb6f7e7742891920ff77a208/korean_PP-OCRv5_mobile_rec_onnx_infer.tar',
+};
 
 function getEngine(): Promise<OcrEngine> {
   if (!enginePromise) {
     const promise = import('@paddleocr/paddleocr-js').then(({ PaddleOCR }) =>
       PaddleOCR.create({
         textDetectionModelName: 'PP-OCRv5_mobile_det',
-        textRecognitionModelName: 'PP-OCRv5_mobile_rec',
+        textRecognitionModelName: 'korean_PP-OCRv5_mobile_rec',
+        textRecognitionModelAsset: koreanRecognitionModelAsset,
         worker: false,
         ortOptions: {
           backend: 'wasm',
@@ -51,7 +57,7 @@ async function resizeImage(file: Blob) {
 }
 
 function toOcrLines(items: OcrResultItem[]) {
-  return items.map((item) => ({ text: item.text, score: item.score }));
+  return items.map<OcrLine>((item) => ({ text: item.text, score: item.score, box: item.poly }));
 }
 
 export async function recognizeExpiry(file: Blob): Promise<ExpiryOcrResult> {

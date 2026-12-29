@@ -36,7 +36,7 @@ export default defineConfig({
           },
           {
             urlPattern:
-              /^https:\/\/paddle-model-ecology\.bj\.bcebos\.com\/paddlex\/official_inference_model\/.*$/,
+              /^https:\/\/(?:paddle-model-ecology\.bj\.bcebos\.com\/paddlex\/official_inference_model\/.*|huggingface\.co\/LunarOilRig\/paddleocr-onnx\/resolve\/e6fe11fd12923086bb6f7e7742891920ff77a208\/.*|[^/]+\.cdn\.hf\.co\/.*)$/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'ocr-models',

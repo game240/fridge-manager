@@ -7,6 +7,7 @@ import { AuthModule } from './auth.module';
 import { UsersModule } from './users.module';
 import { ItemsModule } from './items.module';
 import { AlertsModule } from './alerts.module';
+import { OcrModule } from './ocr.module';
 import { Public } from './public.decorator';
 import { Controller, Get } from '@nestjs/common';
 @Controller('health')
@@ -30,6 +31,7 @@ const environmentFiles = [`.env.${environment}`, `../.env.${environment}`, '.env
     UsersModule,
     ItemsModule,
     AlertsModule,
+    OcrModule,
   ],
   controllers: [HealthController],
 })

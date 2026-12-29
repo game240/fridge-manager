@@ -1,6 +1,5 @@
-import type { ExpiryDateCandidate, ExpiryDateLabel } from './ocrTypes';
+import type { ExpiryDateCandidate, ExpiryDateLabel, OcrLine } from './ocrTypes';
 
-type OcrLine = { text: string; score?: number };
 type DateMatch = { match: string; date: string; score: number; index: number };
 
 const expiryLabelPattern = /유통기한|소비기한|까지|exp(?:iry)?\.?|best\s*before/i;
@@ -20,7 +19,7 @@ function normalizeText(value: string) {
     .trim();
 }
 
-function getKstTodayIso() {
+export function getKstTodayIso() {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Seoul',
     year: 'numeric',
@@ -151,5 +150,6 @@ export function parseExpiryCandidates(lines: OcrLine[]) {
       .sort((left, right) => right.rank - left.rank)
       .map(({ rank: _rank, ...candidate }) => candidate),
     rawText,
+    lines,
   };
 }
