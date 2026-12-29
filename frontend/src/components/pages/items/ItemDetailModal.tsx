@@ -9,10 +9,14 @@ export function ItemDetailModal({
   item,
   onClose,
   onEdit,
+  onDelete,
+  canDelete,
 }: {
   item: Item;
   onClose: () => void;
   onEdit: () => void;
+  onDelete: () => void;
+  canDelete: boolean;
 }) {
   const state = expiryState(item.expiryDate);
   const modalRef = useRef<HTMLElement>(null);
@@ -74,12 +78,25 @@ export function ItemDetailModal({
             </div>
           ))}
         </div>
-        <button
-          className="flex w-full items-center justify-center gap-2.25 rounded-xl bg-[#173e35] px-[18px] py-3.5 font-bold text-white disabled:cursor-not-allowed disabled:opacity-45"
-          onClick={onEdit}
-        >
-          수정하기
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          {canDelete && (
+            <button
+              className="flex min-h-11 items-center justify-center rounded-xl border border-[#edc3bf] bg-[#fff7f6] px-3 text-[14px] font-bold text-[#b64a43] transition-colors hover:bg-[#fff0ef] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c44545] focus-visible:ring-offset-2"
+              onClick={onDelete}
+            >
+              삭제하기
+            </button>
+          )}
+          <button
+            className={cn(
+              'flex min-h-11 w-full items-center justify-center gap-2.25 rounded-xl bg-[#173e35] px-3 text-[14px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-45',
+              !canDelete && 'col-span-2',
+            )}
+            onClick={onEdit}
+          >
+            수정하기
+          </button>
+        </div>
       </section>
     </div>
   );

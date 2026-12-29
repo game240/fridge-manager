@@ -113,6 +113,8 @@ export const api = {
     }),
   updateItem: (id: number, data: UpdateItemPayload) =>
     request<Item>(`/items/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteItem: (id: number, userId: number) =>
+    request<{ id: number }>(`/items/${id}?userId=${userId}`, { method: 'DELETE' }),
   parseExpiry: (data: { lines: OcrLinePayload[]; today: string; timezone: 'Asia/Seoul' }) =>
     request<ExpiryLlmParseResponse>('/ocr/expiry/parse', {
       method: 'POST',

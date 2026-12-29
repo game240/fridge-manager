@@ -49,6 +49,7 @@ export function DashboardPage({
   const [adding, setAdding] = useState(false);
   const [actionItem, setActionItem] = useState<Item | null>(null);
   const [detailItem, setDetailItem] = useState<Item | null>(null);
+  const [deleteItem, setDeleteItem] = useState<Item | null>(null);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -59,8 +60,12 @@ export function DashboardPage({
   const [actionQuantity, setActionQuantity] = useState(1);
   const [actionError, setActionError] = useState('');
   const [actionSaving, setActionSaving] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleteSaving, setDeleteSaving] = useState(false);
   const actionModalRef = useRef<HTMLElement>(null);
+  const deleteModalRef = useRef<HTMLElement>(null);
   useModalBehavior(actionModalRef, () => setActionItem(null), Boolean(actionItem));
+  useModalBehavior(deleteModalRef, () => setDeleteItem(null), Boolean(deleteItem));
   async function loadNotice() {
     try {
       setNoticeItems(await api.items(''));
@@ -139,6 +144,21 @@ export function DashboardPage({
       setActionError(err instanceof Error ? err.message : '처리하지 못했습니다.');
     } finally {
       setActionSaving(false);
+    }
+  }
+  async function confirmDelete() {
+    if (!deleteItem) return;
+    setDeleteSaving(true);
+    setDeleteError('');
+    try {
+      await api.deleteItem(deleteItem.id, current.userId);
+      setItems((currentItems) => currentItems.filter((item) => item.id !== deleteItem.id));
+      setDeleteItem(null);
+      setDetailItem(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : '삭제하지 못했습니다.');
+    } finally {
+      setDeleteSaving(false);
     }
   }
   const expiryNotice =
@@ -455,6 +475,12 @@ export function DashboardPage({
           item={detailItem}
           onClose={() => setDetailItem(null)}
           onEdit={() => setEditingItem(detailItem)}
+          canDelete={detailItem.userId === current.userId}
+          onDelete={() => {
+            setDetailItem(null);
+            setDeleteError('');
+            setDeleteItem(detailItem);
+          }}
         />
       )}
       {editingItem && (
@@ -566,6 +592,47 @@ export function DashboardPage({
                   : expiryState(actionItem.expiryDate) === 'overdue'
                     ? '네, 버렸어요'
                     : '네, 먹었어요'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {deleteItem && (
+        <div
+          className="fixed inset-0 z-[3] flex items-center justify-center bg-[#153b3229] p-5"
+          onClick={() => setDeleteItem(null)}
+        >
+          <section
+            ref={deleteModalRef}
+            className="w-full max-w-[400px] rounded-[22px] bg-[#fbfcfa] p-[26px_22px_22px] shadow-[0_18px_45px_#173e3533]"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-confirmation-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="delete-confirmation-title">음식을 삭제할까요?</h2>
+            <p className="m-0 text-[14px] font-medium leading-[1.6] text-[#586a61]">
+              {deleteItem.name}을(를) 삭제하면 다시 복구할 수 없습니다.
+            </p>
+            {deleteError && (
+              <p className="m-0 mt-3 text-[13px] text-[#c24545]" role="alert">
+                {deleteError}
+              </p>
+            )}
+            <div className="mt-6 flex gap-2">
+              <button
+                className="min-h-11 flex-1 rounded-[10px] border border-[#dce5e0] bg-white px-3.5 py-2.5"
+                onClick={() => setDeleteItem(null)}
+                disabled={deleteSaving}
+              >
+                취소
+              </button>
+              <button
+                className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#b64a43] px-[18px] py-3.5 font-bold text-white"
+                onClick={confirmDelete}
+                disabled={deleteSaving}
+              >
+                {deleteSaving ? '삭제 중...' : '삭제하기'}
               </button>
             </div>
           </section>
