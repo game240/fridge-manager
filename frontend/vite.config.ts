@@ -15,6 +15,36 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        globIgnores: ['**/ocr-*.js', '**/worker-entry-*.js', '**/ocr-runtime/*.wasm'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/(?:ocr|worker-entry)-[^/]+\.js$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ocr-runtime',
+              expiration: { maxEntries: 6, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
+          {
+            urlPattern: /\/ocr-runtime\/[^/]+\.wasm$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ocr-wasm',
+              expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
+          {
+            urlPattern:
+              /^https:\/\/paddle-model-ecology\.bj\.bcebos\.com\/paddlex\/official_inference_model\/.*$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ocr-models',
+              expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
+        ],
+      },
       manifest: {
         name: '공용 냉장고 반출입 관리 체계',
         short_name: '공용 냉장고',
@@ -23,5 +53,17 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          ocr: ['@paddleocr/paddleocr-js'],
+        },
+        assetFileNames: (assetInfo) =>
+          assetInfo.name?.endsWith('.wasm')
+            ? 'ocr-runtime/[name][extname]'
+            : 'assets/[name]-[hash][extname]',
+      },
+    },
+  },
 });
-
