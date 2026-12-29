@@ -17,7 +17,13 @@ class HealthController {
   }
 }
 const environment = process.env.NODE_ENV === 'production' ? 'production' : 'development';
-const environmentFiles = [`.env.${environment}`, `../.env.${environment}`, '.env', '../.env'];
+const backendRoot = join(__dirname, '../..');
+const projectRoot = join(backendRoot, '..');
+const environmentFiles = [
+  join(backendRoot, '.env'),
+  join(projectRoot, `.env.${environment}`),
+  join(projectRoot, '.env'),
+];
 
 @Module({
   imports: [

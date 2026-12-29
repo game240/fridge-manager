@@ -5,13 +5,14 @@ A mobile-first PWA for a small trusted group to register and consume shared refr
 ## Local development
 
 1. Copy `.env.development.example` to `.env.development` and set `ACCESS_CODE`.
-2. Install dependencies with `pnpm install`.
-   The local Nest and Prisma scripts load `.env.development` automatically.
-3. Generate Prisma Client with `pnpm --filter fridge-manager-backend prisma:generate`.
-4. Create the SQLite schema with `DATABASE_URL="file:./data/fridge.db" pnpm --filter fridge-manager-backend prisma:migrate`.
-5. Seed sample members and items with `pnpm --filter fridge-manager-backend prisma:seed`.
-6. Start the API with `pnpm --filter fridge-manager-backend start:dev`.
-7. Start the frontend in another terminal with `pnpm --filter fridge-manager-frontend dev`.
+2. Copy `backend/.env.example` to `backend/.env` and set backend-only integrations such as `EXPIRY_LLM_API_KEY`.
+3. Install dependencies with `pnpm install`.
+   The local Nest and Prisma scripts load `.env.development` automatically, and Nest also loads `backend/.env`.
+4. Generate Prisma Client with `pnpm --filter fridge-manager-backend prisma:generate`.
+5. Create the SQLite schema with `DATABASE_URL="file:./data/fridge.db" pnpm --filter fridge-manager-backend prisma:migrate`.
+6. Seed sample members and items with `pnpm --filter fridge-manager-backend prisma:seed`.
+7. Start the API with `pnpm --filter fridge-manager-backend start:dev`.
+8. Start the frontend in another terminal with `pnpm --filter fridge-manager-frontend dev`.
 
 The API is served under `/api`. The frontend sends the shared code in the `x-access-code` header after entry verification.
 
@@ -29,7 +30,7 @@ EXPIRY_LLM_API_KEY=
 EXPIRY_LLM_TIMEOUT_MS=5000
 ```
 
-Keep these values in the server `.env.development` or `.env.production` file. Do not put the API key in a `VITE_*` variable.
+Keep these values in `backend/.env`. Do not put the API key in a `VITE_*` variable.
 
 If `prisma migrate dev` reports only `Error: Schema engine error` in a restricted container, create the SQLite schema with the system SQLite client:
 
