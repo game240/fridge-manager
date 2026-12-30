@@ -49,7 +49,22 @@ export default defineConfig({
         name: '공용 냉장고 반출입 관리 체계',
         short_name: '공용 냉장고',
         theme_color: '#0f172a',
-        icons: [],
+        background_color: '#f4f7f5',
+        lang: 'ko',
+        icons: [
+          {
+            src: 'pwa-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
+          {
+            src: 'pwa-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
+        ],
       },
     }),
   ],
