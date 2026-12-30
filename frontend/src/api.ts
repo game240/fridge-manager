@@ -25,7 +25,7 @@ export type ConsumptionRequest = {
   id: number;
   quantity: number;
   remainingQuantity: number;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CONSUMED';
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CONSUMED' | 'CANCELLED';
   createdAt: string;
   reviewedAt: string | null;
   requester: User;

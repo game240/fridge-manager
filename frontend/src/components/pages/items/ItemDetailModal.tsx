@@ -42,7 +42,22 @@ export function ItemDetailModal({
     !requestToCancel,
   );
   useModalBehavior(cancelModalRef, () => setRequestToCancel(null), Boolean(requestToCancel));
-  const itemRequests = consumptionRequests.filter((request) => request.item.id === item.id);
+  const itemRequests = Array.from(
+    consumptionRequests
+      .filter((request) => request.item.id === item.id)
+      .reduce((latest, request) => {
+        const previous = latest.get(request.requester.id);
+        if (
+          !previous ||
+          request.createdAt > previous.createdAt ||
+          (request.createdAt === previous.createdAt && request.id > previous.id)
+        ) {
+          latest.set(request.requester.id, request);
+        }
+        return latest;
+      }, new Map<number, ConsumptionRequest>())
+      .values(),
+  );
   async function cancelRequest(request: ConsumptionRequest) {
     setCancellingRequestId(request.id);
     setRequestError('');
@@ -140,7 +155,9 @@ export function ItemDetailModal({
                               ? `승인됨, ${request.remainingQuantity}개 남음`
                               : request.status === 'CONSUMED'
                                 ? '소비 완료'
-                                : '거절됨'}
+                                : request.status === 'CANCELLED'
+                                  ? '허가 취소'
+                                  : '거절됨'}
                         </p>
                       </div>
                       {canCancel && (

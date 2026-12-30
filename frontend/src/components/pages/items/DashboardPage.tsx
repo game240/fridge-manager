@@ -32,6 +32,22 @@ function RequestErrorState({ message, onRetry }: { message: string; onRetry: () 
   );
 }
 
+function latestRequestPerRequester(requests: ConsumptionRequest[]) {
+  const latest = new Map<string, ConsumptionRequest>();
+  for (const request of requests) {
+    const key = `${request.item.id}:${request.requester.id}`;
+    const previous = latest.get(key);
+    if (
+      !previous ||
+      request.createdAt > previous.createdAt ||
+      (request.createdAt === previous.createdAt && request.id > previous.id)
+    ) {
+      latest.set(key, request);
+    }
+  }
+  return [...latest.values()];
+}
+
 export function DashboardPage({
   current,
   onLogout,
@@ -67,6 +83,10 @@ export function DashboardPage({
   const deleteModalRef = useRef<HTMLElement>(null);
   useModalBehavior(actionModalRef, () => setActionItem(null), Boolean(actionItem));
   useModalBehavior(deleteModalRef, () => setDeleteItem(null), Boolean(deleteItem));
+  const latestConsumptionRequests = useMemo(
+    () => latestRequestPerRequester(consumptionRequests),
+    [consumptionRequests],
+  );
   async function loadNotice() {
     try {
       setNoticeItems(await api.items(''));
@@ -130,7 +150,7 @@ export function DashboardPage({
     setActionSaving(false);
   }
   function requestFor(item: Item) {
-    return consumptionRequests.find(
+    return latestConsumptionRequests.find(
       (request) => request.item.id === item.id && request.requester.id === current.userId,
     );
   }
@@ -217,7 +237,7 @@ export function DashboardPage({
         <span aria-hidden="true">›</span>
       </button>
     ) : null;
-  const pendingApprovals = consumptionRequests.filter(
+  const pendingApprovals = latestConsumptionRequests.filter(
     (request) => request.item.userId === current.userId && request.status === 'PENDING',
   );
   const actionNeedsApproval = Boolean(

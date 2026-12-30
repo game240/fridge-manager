@@ -179,7 +179,15 @@ class ItemsController {
     if (!['PENDING', 'APPROVED'].includes(request.status)) {
       throw new BadRequestException('Only pending or approved requests can be cancelled');
     }
-    await this.prisma.consumptionRequest.delete({ where: { id: requestId } });
+    await this.prisma.consumptionRequest.update({
+      where: { id: requestId },
+      data: {
+        status: 'CANCELLED',
+        remainingQuantity: 0,
+        reviewerId: requestedUserId,
+        reviewedAt: new Date(),
+      },
+    });
     return { id: requestId };
   }
   private recordAction(id: number, body: ItemActionDto, action: 'CONSUMED' | 'DISCARDED') {
@@ -194,10 +202,12 @@ class ItemsController {
       let approvedRequestId: number | undefined;
       if (action === 'CONSUMED' && item.userId !== body.userId) {
         const request = await tx.consumptionRequest.findFirst({
-          where: { itemId: id, requesterId: body.userId, status: 'APPROVED', remainingQuantity: { gte: body.quantity } },
-          orderBy: { reviewedAt: 'asc' },
+          where: { itemId: id, requesterId: body.userId },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         });
-        if (!request) throw new ForbiddenException('Owner approval is required before consumption');
+        if (!request || request.status !== 'APPROVED' || request.remainingQuantity < body.quantity) {
+          throw new ForbiddenException('Owner approval is required before consumption');
+        }
         approvedRequestId = request.id;
       }
       const changed = await tx.fridgeItem.updateMany({
