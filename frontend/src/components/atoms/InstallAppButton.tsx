@@ -47,7 +47,7 @@ export function InstallAppButton() {
   }
 
   return (
-    <div className="fixed inset-x-4 bottom-4 z-40 sm:left-auto sm:right-5 sm:w-[min(360px,calc(100vw-2rem))]">
+    <div className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 sm:left-auto sm:right-5 sm:w-[min(360px,calc(100vw-2rem))]">
       <section
         className="relative rounded-2xl border border-[#cfe2d7] bg-white p-4 pr-12 shadow-[0_10px_30px_rgba(23,62,53,0.16)]"
         aria-label="앱 설치 안내"
