@@ -606,6 +606,7 @@ export function DashboardPage({
         <ItemDetailModal
           item={detailItem}
           currentUserId={current.userId}
+          canEdit={detailItem.userId === current.userId}
           consumptionRequests={consumptionRequests}
           onClose={() => setDetailItem(null)}
           onEdit={() => setEditingItem(detailItem)}
@@ -625,6 +626,7 @@ export function DashboardPage({
       {editingItem && (
         <ItemEditModal
           item={editingItem}
+          currentUserId={current.userId}
           onClose={() => {
             setEditingItem(null);
             setDetailItem(null);

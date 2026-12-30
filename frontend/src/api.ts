@@ -52,10 +52,12 @@ export type ExpiryLlmParseResponse = {
     needsConfirmation: boolean;
   } | null;
 };
-export type UpdateItemPayload = Partial<Pick<Item, 'quantity' | 'isShared' | 'zone'>> & {
-  name?: string;
-  expiryDate?: string;
-};
+export type UpdateItemPayload = { userId: number } & Partial<
+  Pick<Item, 'quantity' | 'isShared' | 'zone'>
+> & {
+    name?: string;
+    expiryDate?: string;
+  };
 export const session = {
   get: () => {
     try {

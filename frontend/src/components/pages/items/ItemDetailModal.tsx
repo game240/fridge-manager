@@ -11,6 +11,7 @@ export function ItemDetailModal({
   onEdit,
   onDelete,
   canDelete,
+  canEdit,
   currentUserId,
   consumptionRequests,
   onRequestCancelled,
@@ -20,6 +21,7 @@ export function ItemDetailModal({
   onEdit: () => void;
   onDelete: () => void;
   canDelete: boolean;
+  canEdit: boolean;
   currentUserId: number;
   consumptionRequests: ConsumptionRequest[];
   onRequestCancelled: (requestId: number) => void;
@@ -235,15 +237,17 @@ export function ItemDetailModal({
               삭제하기
             </button>
           )}
-          <button
-            className={cn(
-              'flex min-h-11 w-full items-center justify-center gap-2.25 rounded-xl bg-[#173e35] px-3 text-[14px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-45',
-              !canDelete && 'col-span-2',
-            )}
-            onClick={onEdit}
-          >
-            수정하기
-          </button>
+          {canEdit && (
+            <button
+              className={cn(
+                'flex min-h-11 w-full items-center justify-center gap-2.25 rounded-xl bg-[#173e35] px-3 text-[14px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-45',
+                !canDelete && 'col-span-2',
+              )}
+              onClick={onEdit}
+            >
+              수정하기
+            </button>
+          )}
         </div>
       </section>
     </div>
