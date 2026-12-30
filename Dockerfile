@@ -20,5 +20,5 @@ COPY --from=build /app/frontend/dist ./frontend/dist
 COPY --from=build /app/backend/package.json ./backend/package.json
 RUN mkdir -p /app/data
 EXPOSE 3000
-CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy --schema backend/prisma/schema.prisma && node backend/dist/src/main.js"]
+CMD ["sh", "-c", "./backend/node_modules/.bin/prisma migrate deploy --schema backend/prisma/schema.prisma && node backend/dist/src/main.js"]
 
