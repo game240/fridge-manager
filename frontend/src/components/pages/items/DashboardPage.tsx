@@ -8,7 +8,7 @@ import {
   Refrigerator,
   Snowflake,
 } from 'lucide-react';
-import { api, ExpiryItemState, Item, ItemHistory } from '../../../api';
+import { api, ConsumptionRequest, ExpiryItemState, Item, ItemHistory } from '../../../api';
 import { cn } from '../../../utils/cn';
 import { AddItem } from './AddItemModal';
 import { ItemDetailModal } from './ItemDetailModal';
@@ -43,6 +43,7 @@ export function DashboardPage({
   const [items, setItems] = useState<Item[]>([]);
   const [noticeItems, setNoticeItems] = useState<Item[]>([]);
   const [history, setHistory] = useState<ItemHistory[]>([]);
+  const [consumptionRequests, setConsumptionRequests] = useState<ConsumptionRequest[]>([]);
   const [view, setView] = useState<View>('stored');
   const [zone, setZone] = useState<keyof typeof zoneLabels>('ALL');
   const [mine, setMine] = useState(false);
@@ -73,10 +74,18 @@ export function DashboardPage({
       setNoticeItems([]);
     }
   }
+  async function loadConsumptionRequests() {
+    try {
+      setConsumptionRequests(await api.consumptionRequests(current.userId));
+    } catch {
+      setConsumptionRequests([]);
+    }
+  }
   async function load() {
     setLoading(true);
     setLoadError('');
     void loadNotice();
+    void loadConsumptionRequests();
     const query = new URLSearchParams();
     if (zone !== 'ALL') query.set('zone', zone);
     if (mine) query.set('mineUserId', String(current.userId));
@@ -120,6 +129,11 @@ export function DashboardPage({
     setActionError('');
     setActionSaving(false);
   }
+  function requestFor(item: Item) {
+    return consumptionRequests.find(
+      (request) => request.item.id === item.id && request.requester.id === current.userId,
+    );
+  }
   function openExpiry(state: ExpiryItemState) {
     setExpiryStateFilter(state);
     setView('expiry');
@@ -132,13 +146,17 @@ export function DashboardPage({
     setActionError('');
     setActionSaving(true);
     try {
+      const approvedRequest = requestFor(actionItem);
       if (isDiscard) {
         await api.discardItem(actionItem.id, current.userId, actionQuantity);
+      } else if (actionItem.userId !== current.userId && approvedRequest?.status !== 'APPROVED') {
+        await api.requestConsumption(actionItem.id, current.userId, actionQuantity);
       } else {
         await api.consumeItem(actionItem.id, current.userId, actionQuantity);
       }
       setActionItem(null);
       await load();
+      await loadConsumptionRequests();
       setExpiryRefreshKey((value) => value + 1);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : '처리하지 못했습니다.');
@@ -199,6 +217,15 @@ export function DashboardPage({
         <span aria-hidden="true">›</span>
       </button>
     ) : null;
+  const pendingApprovals = consumptionRequests.filter(
+    (request) => request.item.userId === current.userId && request.status === 'PENDING',
+  );
+  const actionNeedsApproval = Boolean(
+    actionItem &&
+    actionItem.userId !== current.userId &&
+    expiryState(actionItem.expiryDate) !== 'overdue' &&
+    requestFor(actionItem)?.status !== 'APPROVED',
+  );
   return (
     <main className="relative min-h-screen max-w-[560px] mx-auto bg-[#f4f7f5] px-5 pt-6 pb-[100px] md:mt-5 md:min-h-[calc(100vh-40px)] md:rounded-3xl">
       <header className="flex items-center justify-between">
@@ -232,6 +259,53 @@ export function DashboardPage({
         </div>
       </section>
       {view !== 'expiry' && expiryNotice}
+      {view === 'stored' && pendingApprovals.length > 0 && (
+        <section className="mt-4 rounded-2xl border border-[#d9e9df] bg-[#eef8f1] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="m-0 text-[15px] font-extrabold text-[#173e35]">먹어도 될까요?</h2>
+              <p className="m-0 mt-1 text-[12px] font-medium text-[#4f7565]">
+                내 음식을 먹고 싶은 사람이 있어요.
+              </p>
+            </div>
+            <span className="rounded-full bg-white px-2.5 py-1 text-[12px] font-bold text-[#1f674d]">
+              {pendingApprovals.length}건
+            </span>
+          </div>
+          <div className="mt-3 grid gap-2">
+            {pendingApprovals.map((request) => (
+              <div className="rounded-xl bg-white p-3" key={request.id}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 text-[13px] text-[#36564b]">
+                    <strong>{request.requester.name}</strong>님이{' '}
+                    <strong>{request.item.name}</strong> {request.quantity}개를 신청했어요.
+                  </div>
+                  <div className="flex shrink-0 gap-1.5">
+                    <button
+                      className="rounded-lg bg-[#173e35] px-2.5 py-2 text-[12px] font-bold text-white disabled:opacity-50"
+                      onClick={async () => {
+                        await api.reviewConsumptionRequest(request.id, current.userId, true);
+                        await load();
+                      }}
+                    >
+                      승인
+                    </button>
+                    <button
+                      className="rounded-lg border border-[#dce5e0] bg-white px-2.5 py-2 text-[12px] font-bold text-[#586a61]"
+                      onClick={async () => {
+                        await api.reviewConsumptionRequest(request.id, current.userId, false);
+                        await load();
+                      }}
+                    >
+                      거절
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       {view !== 'expiry' && (
         <div className="mt-[25px] flex h-11 gap-1 rounded-xl bg-[#e6ece8] p-1">
           <button
@@ -265,6 +339,7 @@ export function DashboardPage({
       {view === 'expiry' ? (
         <ExpiryItemsPage
           currentUserId={current.userId}
+          consumptionRequests={consumptionRequests}
           zone={zone}
           mine={mine}
           initialState={expiryStateFilter}
@@ -358,20 +433,39 @@ export function DashboardPage({
                       </div>
                     </div>
                   </div>
-                  <button
-                    className={cn(
-                      'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[14px] font-medium text-[#4b8975]',
-                      expiryState(item.expiryDate) === 'overdue' &&
-                        'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]',
-                    )}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      openAction(item);
-                    }}
-                  >
-                    <Check size={16} />{' '}
-                    {expiryState(item.expiryDate) === 'overdue' ? '버렸어요' : '먹었어요'}
-                  </button>
+                  {(() => {
+                    const ownedByCurrentUser = item.userId === current.userId;
+                    const request = requestFor(item);
+                    const canConsume = ownedByCurrentUser || request?.status === 'APPROVED';
+                    const isPending = !ownedByCurrentUser && request?.status === 'PENDING';
+                    if (!ownedByCurrentUser && isPending) {
+                      return (
+                        <span className="shrink-0 whitespace-nowrap rounded-[9px] border border-[#dce5e0] bg-[#f7fbf8] px-[9px] py-2 text-[13px] font-semibold text-[#71847a]">
+                          승인 대기 중
+                        </span>
+                      );
+                    }
+                    return (
+                      <button
+                        className={cn(
+                          'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[14px] font-medium text-[#4b8975]',
+                          expiryState(item.expiryDate) === 'overdue' &&
+                            'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]',
+                        )}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openAction(item);
+                        }}
+                      >
+                        <Check size={16} />{' '}
+                        {expiryState(item.expiryDate) === 'overdue'
+                          ? '버렸어요'
+                          : canConsume
+                            ? '먹었어요'
+                            : '제가 먹을래요'}
+                      </button>
+                    );
+                  })()}
                 </article>
               ))}
             </div>
@@ -473,8 +567,15 @@ export function DashboardPage({
       {detailItem && !editingItem && (
         <ItemDetailModal
           item={detailItem}
+          currentUserId={current.userId}
+          consumptionRequests={consumptionRequests}
           onClose={() => setDetailItem(null)}
           onEdit={() => setEditingItem(detailItem)}
+          onRequestCancelled={(requestId) => {
+            setConsumptionRequests((requests) =>
+              requests.filter((request) => request.id !== requestId),
+            );
+          }}
           canDelete={detailItem.userId === current.userId}
           onDelete={() => {
             setDetailItem(null);
@@ -513,15 +614,22 @@ export function DashboardPage({
             aria-labelledby="consume-confirmation-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <h2 id="consume-confirmation-title">
+            <h2
+              id="consume-confirmation-title"
+              className="m-0 text-[20px] font-extrabold leading-[1.3] tracking-[-0.02em] text-[#173e35]"
+            >
               {expiryState(actionItem.expiryDate) === 'overdue'
                 ? '버린 음식으로 처리할까요?'
-                : '먹은 음식으로 처리할까요?'}
+                : actionNeedsApproval
+                  ? '이 음식, 제가 먹어도 될까요?'
+                  : '먹은 음식으로 처리할까요?'}
             </h2>
             <p className="m-0 text-[14px] font-medium leading-[1.6] text-[#586a61]">
               {actionItem.name}의 남은 수량은 {actionItem.quantity}개입니다.
               <br />
-              {current.userName}님이 처리한 수량을 기록합니다.
+              {actionNeedsApproval
+                ? '소유자가 승인하면 먹었어요 버튼이 열립니다.'
+                : `${current.userName}님이 처리한 수량을 기록합니다.`}
             </p>
             <div className="mt-5 rounded-xl border border-[#e3ebe6] bg-white p-3.5">
               <div className="flex items-center justify-between text-[12px] font-medium text-[#586a61]">
@@ -571,9 +679,6 @@ export function DashboardPage({
                 {actionError}
               </p>
             )}
-            <p className="m-0 mt-3 text-[12px] leading-[1.6] text-[#586a61]">
-              처리 후 {actionItem.quantity - actionQuantity}개가 남습니다.
-            </p>
             <div className="mt-6 flex gap-2">
               <button
                 className="min-h-11 flex-1 rounded-[10px] border border-[#dce5e0] bg-white px-3.5 py-2.5"
@@ -591,7 +696,9 @@ export function DashboardPage({
                   ? '처리 중...'
                   : expiryState(actionItem.expiryDate) === 'overdue'
                     ? '네, 버렸어요'
-                    : '네, 먹었어요'}
+                    : actionNeedsApproval
+                      ? '허락 요청하기'
+                      : '네, 먹었어요'}
               </button>
             </div>
           </section>

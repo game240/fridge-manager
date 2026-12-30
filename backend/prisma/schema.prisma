@@ -13,6 +13,8 @@ model User {
   colorCode      String
   items          FridgeItem[]
   historyEntries FridgeItemHistory[] @relation("ItemHistoryActor")
+  consumptionRequests ConsumptionRequest[] @relation("ConsumptionRequester")
+  reviewedRequests ConsumptionRequest[] @relation("ConsumptionReviewer")
 }
 
 model FridgeItem {
@@ -28,8 +30,27 @@ model FridgeItem {
   userId          Int
   user            User                @relation(fields: [userId], references: [id])
   history         FridgeItemHistory[]
+  consumptionRequests ConsumptionRequest[]
 
   @@index([status, expiryDate])
+}
+
+model ConsumptionRequest {
+  id                Int        @id @default(autoincrement())
+  itemId            Int
+  item              FridgeItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  requesterId       Int
+  requester         User       @relation("ConsumptionRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  quantity          Int
+  remainingQuantity Int        @default(0)
+  status            String     @default("PENDING")
+  createdAt         DateTime   @default(now())
+  reviewedAt        DateTime?
+  reviewerId        Int?
+  reviewer          User?      @relation("ConsumptionReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([itemId, status])
+  @@index([requesterId, status])
 }
 
 model FridgeItemHistory {

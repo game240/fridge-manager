@@ -21,6 +21,16 @@ export type ItemHistory = {
   user: User;
   item: Item;
 };
+export type ConsumptionRequest = {
+  id: number;
+  quantity: number;
+  remainingQuantity: number;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CONSUMED';
+  createdAt: string;
+  reviewedAt: string | null;
+  requester: User;
+  item: Item;
+};
 export type ExpiryItemState = 'overdue' | 'expiring';
 export type ExpiryItemsResponse = {
   state: ExpiryItemState;
@@ -99,6 +109,22 @@ export const api = {
     return request<ExpiryItemsResponse>(`/items/expiry?${query}`);
   },
   history: (params = '') => request<ItemHistory[]>(`/items/history${params}`),
+  consumptionRequests: (userId: number) =>
+    request<ConsumptionRequest[]>(`/items/consumption-requests?userId=${userId}`),
+  requestConsumption: (id: number, userId: number, quantity: number) =>
+    request<ConsumptionRequest>(`/items/${id}/consumption-requests`, {
+      method: 'POST',
+      body: JSON.stringify({ userId, quantity }),
+    }),
+  reviewConsumptionRequest: (requestId: number, userId: number, approved: boolean) =>
+    request<ConsumptionRequest>(`/items/consumption-requests/${requestId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ userId, approved }),
+    }),
+  cancelConsumptionRequest: (requestId: number, userId: number) =>
+    request<{ id: number }>(`/items/consumption-requests/${requestId}?userId=${userId}`, {
+      method: 'DELETE',
+    }),
   createItem: (data: unknown) =>
     request<Item>('/items', { method: 'POST', body: JSON.stringify(data) }),
   consumeItem: (id: number, userId: number, quantity: number) =>
