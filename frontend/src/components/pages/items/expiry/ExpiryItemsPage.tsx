@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
-import { api, ExpiryItemState, Item } from '../../../../api';
+import { api, ConsumptionRequest, ExpiryItemState, Item } from '../../../../api';
 import { cn } from '../../../../utils/cn';
 import { ItemScopeBadge } from '../ItemScopeBadge';
 import { dday, zoneLabels } from '../itemDisplay';
 
 type ExpiryItemsPageProps = {
   currentUserId: number;
+  consumptionRequests: ConsumptionRequest[];
   zone: keyof typeof zoneLabels;
   mine: boolean;
   initialState: ExpiryItemState;
@@ -29,6 +30,7 @@ const stateLabels: Record<ExpiryItemState, { title: string; description: string 
 
 export function ExpiryItemsPage({
   currentUserId,
+  consumptionRequests,
   zone,
   mine,
   initialState,
@@ -157,13 +159,43 @@ export function ExpiryItemsPage({
                   state === 'overdue'
                     ? 'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]'
                     : 'border-[#dce9e2] bg-[#f7fbf8] text-[#4b8975]',
+                  consumptionRequests.some(
+                    (request) =>
+                      request.item.id === item.id &&
+                      request.requester.id === currentUserId &&
+                      request.status === 'PENDING',
+                  ) && 'cursor-not-allowed opacity-60',
+                )}
+                disabled={consumptionRequests.some(
+                  (request) =>
+                    request.item.id === item.id &&
+                    request.requester.id === currentUserId &&
+                    request.status === 'PENDING',
                 )}
                 onClick={(event) => {
                   event.stopPropagation();
                   onOpenAction(item);
                 }}
               >
-                <Check size={16} /> {state === 'overdue' ? '버렸어요' : '먹었어요'}
+                <Check size={16} />{' '}
+                {state === 'overdue'
+                  ? '버렸어요'
+                  : item.userId === currentUserId ||
+                      consumptionRequests.some(
+                        (request) =>
+                          request.item.id === item.id &&
+                          request.requester.id === currentUserId &&
+                          request.status === 'APPROVED',
+                      )
+                    ? '먹었어요'
+                    : consumptionRequests.some(
+                          (request) =>
+                            request.item.id === item.id &&
+                            request.requester.id === currentUserId &&
+                            request.status === 'PENDING',
+                        )
+                      ? '승인 대기 중'
+                      : '제가 먹을래요'}
               </button>
             </article>
           ))}

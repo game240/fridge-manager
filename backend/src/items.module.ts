@@ -31,6 +31,14 @@ class ItemActionDto {
   @IsInt() @IsPositive() quantity!: number;
   @IsInt() @IsPositive() userId!: number;
 }
+class ConsumptionRequestDto {
+  @IsInt() @IsPositive() quantity!: number;
+  @IsInt() @IsPositive() userId!: number;
+}
+class ReviewConsumptionRequestDto {
+  @IsInt() @IsPositive() userId!: number;
+  @IsBoolean() approved!: boolean;
+}
 class UpdateItemDto {
   @IsOptional() @IsString() @MinLength(1) @MaxLength(80) name?: string;
   @IsOptional() @IsInt() @IsPositive() quantity?: number;
@@ -87,6 +95,18 @@ class ItemsController {
       orderBy: { occurredAt: 'desc' },
     });
   }
+  @Get('consumption-requests')
+  async listConsumptionRequests(@Query('userId') userId?: string) {
+    const requestedUserId = Number(userId);
+    if (!Number.isInteger(requestedUserId) || requestedUserId <= 0) {
+      throw new BadRequestException('User ID is required');
+    }
+    return this.prisma.consumptionRequest.findMany({
+      where: { OR: [{ requesterId: requestedUserId }, { item: { userId: requestedUserId } }] },
+      include: { requester: true, item: { include: { user: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
   @Post() create(@Body() body: CreateItemDto) {
     return this.prisma.fridgeItem.create({ data: { name: body.name.trim(), zone: body.zone, isShared: body.isShared, quantity: body.quantity, initialQuantity: body.quantity, expiryDate: parseKstDate(body.expiryDate), userId: body.userId }, include: { user: true } });
   }
@@ -95,6 +115,80 @@ class ItemsController {
   }
   @Post(':id/discard') discard(@Param('id', ParseIntPipe) id: number, @Body() body: ItemActionDto) {
     return this.recordAction(id, body, 'DISCARDED');
+  }
+  @Post(':id/consumption-requests')
+  async requestConsumption(@Param('id', ParseIntPipe) id: number, @Body() body: ConsumptionRequestDto) {
+    const item = await this.prisma.fridgeItem.findUnique({ where: { id } });
+    if (!item) throw new NotFoundException('Item not found');
+    if (item.status !== 'STORED') throw new BadRequestException('Only stored items can be requested');
+    if (body.quantity > item.quantity) throw new BadRequestException('Request quantity exceeds remaining quantity');
+    if (item.userId === body.userId) throw new BadRequestException('The item owner can consume directly');
+    const user = await this.prisma.user.findUnique({ where: { id: body.userId } });
+    if (!user) throw new BadRequestException('User not found');
+    const existing = await this.prisma.consumptionRequest.findFirst({
+      where: { itemId: id, requesterId: body.userId, status: 'PENDING' },
+    });
+    if (existing) throw new BadRequestException('A consumption request is already pending');
+    return this.prisma.consumptionRequest.create({
+      data: { itemId: id, requesterId: body.userId, quantity: body.quantity },
+      include: { requester: true, item: { include: { user: true } } },
+    });
+  }
+  @Patch('consumption-requests/:requestId')
+  async reviewConsumptionRequest(
+    @Param('requestId', ParseIntPipe) requestId: number,
+    @Body() body: ReviewConsumptionRequestDto,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const request = await tx.consumptionRequest.findUnique({ where: { id: requestId }, include: { item: true } });
+      if (!request) throw new NotFoundException('Consumption request not found');
+      if (request.item.userId !== body.userId) throw new ForbiddenException('Only the item owner can review this request');
+      if (request.status !== 'PENDING') throw new BadRequestException('This request has already been reviewed');
+      if (body.approved && request.quantity > request.item.quantity) {
+        throw new BadRequestException('Requested quantity exceeds remaining quantity');
+      }
+      return tx.consumptionRequest.update({
+        where: { id: requestId },
+        data: {
+          status: body.approved ? 'APPROVED' : 'REJECTED',
+          remainingQuantity: body.approved ? request.quantity : 0,
+          reviewerId: body.userId,
+          reviewedAt: new Date(),
+        },
+        include: { requester: true, item: { include: { user: true } } },
+      });
+    });
+  }
+  @Delete('consumption-requests/:requestId')
+  async cancelConsumptionRequest(
+    @Param('requestId', ParseIntPipe) requestId: number,
+    @Query('userId') userId?: string,
+  ) {
+    const requestedUserId = Number(userId);
+    if (!Number.isInteger(requestedUserId) || requestedUserId <= 0) {
+      throw new BadRequestException('User ID is required');
+    }
+    const request = await this.prisma.consumptionRequest.findUnique({
+      where: { id: requestId },
+      include: { item: true },
+    });
+    if (!request) throw new NotFoundException('Consumption request not found');
+    if (request.item.userId !== requestedUserId) {
+      throw new ForbiddenException('Only the item owner can cancel this request');
+    }
+    if (!['PENDING', 'APPROVED'].includes(request.status)) {
+      throw new BadRequestException('Only pending or approved requests can be cancelled');
+    }
+    await this.prisma.consumptionRequest.update({
+      where: { id: requestId },
+      data: {
+        status: 'CANCELLED',
+        remainingQuantity: 0,
+        reviewerId: requestedUserId,
+        reviewedAt: new Date(),
+      },
+    });
+    return { id: requestId };
   }
   private recordAction(id: number, body: ItemActionDto, action: 'CONSUMED' | 'DISCARDED') {
     return this.prisma.$transaction(async (tx) => {
@@ -105,6 +199,17 @@ class ItemsController {
       const user = await tx.user.findUnique({ where: { id: body.userId } });
       if (!user) throw new BadRequestException('User not found');
 
+      let approvedRequestId: number | undefined;
+      if (action === 'CONSUMED' && item.userId !== body.userId) {
+        const request = await tx.consumptionRequest.findFirst({
+          where: { itemId: id, requesterId: body.userId },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        });
+        if (!request || request.status !== 'APPROVED' || request.remainingQuantity < body.quantity) {
+          throw new ForbiddenException('Owner approval is required before consumption');
+        }
+        approvedRequestId = request.id;
+      }
       const changed = await tx.fridgeItem.updateMany({
         where: { id, status: 'STORED', quantity: { gte: body.quantity } },
         data: { quantity: { decrement: body.quantity } },
@@ -123,6 +228,14 @@ class ItemsController {
           userId: body.userId,
         },
       });
+      if (approvedRequestId) {
+        const request = await tx.consumptionRequest.findUniqueOrThrow({ where: { id: approvedRequestId } });
+        const remainingQuantity = request.remainingQuantity - body.quantity;
+        await tx.consumptionRequest.update({
+          where: { id: approvedRequestId },
+          data: { remainingQuantity, status: remainingQuantity === 0 ? 'CONSUMED' : 'APPROVED' },
+        });
+      }
       return tx.fridgeItem.findUniqueOrThrow({ where: { id }, include: { user: true } });
     });
   }
