@@ -5,10 +5,12 @@ import {
   LogOut,
   Minus,
   Plus,
+  RefreshCw,
   Refrigerator,
   Snowflake,
 } from 'lucide-react';
 import { api, ConsumptionRequest, ExpiryItemState, Item, ItemHistory } from '../../../api';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../atoms/Tooltip';
 import { cn } from '../../../utils/cn';
 import { AddItem } from './AddItemModal';
 import { ItemDetailModal } from './ItemDetailModal';
@@ -404,7 +406,23 @@ export function DashboardPage({
           </div>
           <div className="mx-0.5 mb-3 mt-4 flex items-center justify-between text-[12px] font-medium text-[#586a61]">
             <span>보관 중</span>
-            <strong>{items.length}개</strong>
+            <div className="flex items-center gap-2">
+              <strong>{items.length}개</strong>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    className="grid h-8 w-8 place-items-center rounded-lg text-[#586a61] transition-colors hover:bg-[#e6ece8] hover:text-[#36564b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
+                    onClick={() => void load()}
+                    aria-label="보관 목록 새로고침"
+                    disabled={loading}
+                  >
+                    <RefreshCw size={16} className={cn(loading && 'animate-spin')} />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>새로고침</TooltipContent>
+              </Tooltip>
+            </div>
           </div>
           {loading ? (
             <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] font-medium text-[#586a61]">
