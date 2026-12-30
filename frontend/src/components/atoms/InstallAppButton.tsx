@@ -7,18 +7,13 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 };
 
-const PWA_TEST_PATH = '/pwa-test';
-
 export function InstallAppButton() {
-  const isPwaTestPath = window.location.pathname === PWA_TEST_PATH;
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalone, setIsStandalone] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    if (!isPwaTestPath) return;
-
     const standalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       ('standalone' in navigator && Boolean(navigator.standalone));
@@ -40,9 +35,9 @@ export function InstallAppButton() {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
-  }, [isPwaTestPath]);
+  }, []);
 
-  if (!isPwaTestPath || isStandalone || dismissed) return null;
+  if (isStandalone || dismissed) return null;
 
   async function install() {
     if (!installPrompt) return;
