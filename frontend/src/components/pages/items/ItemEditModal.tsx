@@ -10,10 +10,12 @@ import { useModalBehavior } from './useModalBehavior';
 
 export function ItemEditModal({
   item,
+  currentUserId,
   onClose,
   onSaved,
 }: {
   item: Item;
+  currentUserId: number;
   onClose: () => void;
   onSaved: (item: Item) => void;
 }) {
@@ -37,6 +39,7 @@ export function ItemEditModal({
     setError('');
     try {
       const updated = await api.updateItem(item.id, {
+        userId: currentUserId,
         name: name.trim(),
         quantity,
         expiryDate,

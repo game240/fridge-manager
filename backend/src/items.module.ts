@@ -40,6 +40,7 @@ class ReviewConsumptionRequestDto {
   @IsBoolean() approved!: boolean;
 }
 class UpdateItemDto {
+  @IsInt() @IsPositive() userId!: number;
   @IsOptional() @IsString() @MinLength(1) @MaxLength(80) name?: string;
   @IsOptional() @IsInt() @IsPositive() quantity?: number;
   @IsOptional() @IsString() expiryDate?: string;
@@ -239,8 +240,15 @@ class ItemsController {
       return tx.fridgeItem.findUniqueOrThrow({ where: { id }, include: { user: true } });
     });
   }
-  @Patch(':id') update(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateItemDto) {
+  @Patch(':id')
+  async update(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateItemDto) {
+    const item = await this.prisma.fridgeItem.findUnique({ where: { id } });
+    if (!item) throw new NotFoundException('Item not found');
+    if (item.userId !== body.userId) {
+      throw new ForbiddenException('Only the item owner can update this item');
+    }
     const data: Record<string, unknown> = { ...body };
+    delete data.userId;
     if (body.name) data.name = body.name.trim();
     if (body.expiryDate) data.expiryDate = parseKstDate(body.expiryDate);
     return this.prisma.fridgeItem.update({ where: { id }, data, include: { user: true } });
