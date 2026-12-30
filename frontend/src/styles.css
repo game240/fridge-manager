@@ -51,6 +51,11 @@ body {
   padding-top: max(env(safe-area-inset-top), 0.5rem);
   padding-bottom: env(safe-area-inset-bottom);
 }
+@media (display-mode: standalone) {
+  body {
+    padding-top: max(env(safe-area-inset-top), 1.5rem);
+  }
+}
 #root {
   min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
