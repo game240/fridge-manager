@@ -74,8 +74,7 @@ export function InstallAppButton() {
               홈 화면에 추가하면 더 빠르게 열 수 있어요.
             </p>
             <Button className="mt-3 min-h-9 px-3 py-2 text-[12px]" onClick={install}>
-              <Download size={15} aria-hidden="true" />
-              앱 설치
+              <Download size={15} aria-hidden="true" />앱 설치
             </Button>
           </>
         ) : isIOS ? (
@@ -84,7 +83,8 @@ export function InstallAppButton() {
           </p>
         ) : (
           <p className="m-0 mt-1 text-[12px] font-medium leading-5 text-[#586a61]">
-            브라우저 메뉴에서 <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 선택하세요.
+            브라우저 메뉴에서 <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를
+            선택하세요.
           </p>
         )}
       </section>
