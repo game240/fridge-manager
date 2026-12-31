@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   History as HistoryIcon,
   LogOut,
@@ -9,7 +9,7 @@ import {
   Refrigerator,
   Snowflake,
 } from 'lucide-react';
-import { api, ConsumptionRequest, ExpiryItemState, Item } from '@/api';
+import { api, ExpiryItemState, Item } from '@/api';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../atoms/Tooltip';
 import { cn } from '@/utils/cn';
 import { AddItem } from './AddItemModal';
@@ -20,6 +20,8 @@ import { expiryState, zoneLabels } from './itemDisplay';
 import { useModalBehavior } from './useModalBehavior';
 import { latestRequestPerRequester, RequestErrorState } from './dashboardHelpers';
 import { HistoryCard, StoredItemCard } from './ItemCards';
+import { useDashboardModalState } from './useDashboardModalState';
+import { useDashboardQueries } from './useDashboardQueries';
 
 export function DashboardPage({
   current,
@@ -30,70 +32,98 @@ export function DashboardPage({
 }) {
   type View = 'stored' | 'history' | 'expiry';
   const PAGE_SIZE = 20;
-  const [noticeCounts, setNoticeCounts] = useState({ overdue: 0, expiring: 0 });
-  const [consumptionRequests, setConsumptionRequests] = useState<ConsumptionRequest[]>([]);
   const [view, setView] = useState<View>('stored');
   const [zone, setZone] = useState<keyof typeof zoneLabels>('ALL');
   const [mine, setMine] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [actionItem, setActionItem] = useState<Item | null>(null);
-  const [detailItem, setDetailItem] = useState<Item | null>(null);
-  const [deleteItem, setDeleteItem] = useState<Item | null>(null);
-  const [editingItem, setEditingItem] = useState<Item | null>(null);
-  const [expiryStateFilter, setExpiryStateFilter] = useState<ExpiryItemState>('overdue');
-  const [expiryRefreshKey, setExpiryRefreshKey] = useState(0);
-  const [actionQuantity, setActionQuantity] = useState(1);
-  const [actionError, setActionError] = useState('');
+  const modalState = useDashboardModalState();
+  const {
+    adding,
+    setAdding,
+    actionItem,
+    setActionItem,
+    detailItem,
+    setDetailItem,
+    deleteItem,
+    setDeleteItem,
+    editingItem,
+    setEditingItem,
+    expiryStateFilter,
+    expiryRefreshKey,
+    setExpiryRefreshKey,
+    actionQuantity,
+    setActionQuantity,
+    actionError,
+    setActionError,
+    deleteError,
+    setDeleteError,
+    openAction,
+    openExpiry,
+  } = modalState;
   const [actionSaving, setActionSaving] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
   const [deleteSaving, setDeleteSaving] = useState(false);
-  const noticeQuery = useQuery({
-    queryKey: ['dashboard-notice'],
-    queryFn: async () => {
-      const [overdue, expiring] = await Promise.all([
-        api.expiryItems('overdue', undefined, undefined, 1, 1),
-        api.expiryItems('expiring', undefined, undefined, 1, 1),
-      ]);
-      return { overdue: overdue.count, expiring: expiring.count };
+  const queryClient = useQueryClient();
+  const {
+    noticeQuery,
+    consumptionRequestsQuery,
+    storedItemsQuery,
+    historyQuery,
+    consumptionRequests,
+    items,
+    itemsTotal,
+    itemsHasMore,
+    itemsLoadingMore,
+    loading,
+    loadError,
+    history,
+    historyHasMore,
+    historyLoadingMore,
+    historyLoading,
+    historyError,
+  } = useDashboardQueries({
+    currentUserId: current.userId,
+    zone,
+    mine,
+    view,
+    pageSize: PAGE_SIZE,
+  });
+  const itemActionMutation = useMutation({
+    mutationFn: async ({ item, quantity }: { item: Item; quantity: number }) => {
+      if (expiryState(item.expiryDate) === 'overdue') {
+        return api.discardItem(item.id, current.userId, quantity);
+      }
+      const request = consumptionRequests.find(
+        (candidate) => candidate.item.id === item.id && candidate.requester.id === current.userId,
+      );
+      if (item.userId !== current.userId && request?.status !== 'APPROVED') {
+        return api.requestConsumption(item.id, current.userId, quantity);
+      }
+      return api.consumeItem(item.id, current.userId, quantity);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['stored-items'] });
+      void queryClient.invalidateQueries({ queryKey: ['item-history'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-notice'] });
+      void queryClient.invalidateQueries({ queryKey: ['consumption-requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['expiry-items'] });
     },
   });
-  const consumptionRequestsQuery = useQuery({
-    queryKey: ['consumption-requests', current.userId],
-    queryFn: () => api.consumptionRequests(current.userId),
-  });
-  const storedItemsQuery = useInfiniteQuery({
-    queryKey: ['stored-items', zone, mine ? current.userId : null],
-    initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) => {
-      const query = new URLSearchParams({ page: String(pageParam), limit: String(PAGE_SIZE) });
-      if (zone !== 'ALL') query.set('zone', zone);
-      if (mine) query.set('mineUserId', String(current.userId));
-      return api.items(`?${query}`, signal);
+  const deleteMutation = useMutation({
+    mutationFn: (item: Item) => api.deleteItem(item.id, current.userId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['stored-items'] });
+      void queryClient.invalidateQueries({ queryKey: ['item-history'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-notice'] });
+      void queryClient.invalidateQueries({ queryKey: ['expiry-items'] });
     },
-    getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length + 1 : undefined),
   });
-  const items = storedItemsQuery.data?.pages.flatMap((page) => page.items) ?? [];
-  const itemsTotal = storedItemsQuery.data?.pages[0]?.total ?? 0;
-  const itemsHasMore = Boolean(storedItemsQuery.hasNextPage);
-  const itemsLoadingMore = storedItemsQuery.isFetchingNextPage;
-  const loading = storedItemsQuery.isLoading;
-  const loadError = storedItemsQuery.error instanceof Error ? storedItemsQuery.error.message : '';
-  const historyQuery = useInfiniteQuery({
-    queryKey: ['item-history', mine ? current.userId : null],
-    initialPageParam: 1,
-    enabled: view === 'history',
-    queryFn: ({ pageParam, signal }) => {
-      const query = new URLSearchParams({ page: String(pageParam), limit: String(PAGE_SIZE) });
-      if (mine) query.set('userId', String(current.userId));
-      return api.history(`?${query}`, signal);
+  const reviewMutation = useMutation({
+    mutationFn: ({ requestId, approved }: { requestId: number; approved: boolean }) =>
+      api.reviewConsumptionRequest(requestId, current.userId, approved),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['consumption-requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['stored-items'] });
     },
-    getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length + 1 : undefined),
   });
-  const history = historyQuery.data?.pages.flatMap((page) => page.items) ?? [];
-  const historyHasMore = Boolean(historyQuery.hasNextPage);
-  const historyLoadingMore = historyQuery.isFetchingNextPage;
-  const historyLoading = historyQuery.isLoading;
-  const historyError = historyQuery.error instanceof Error ? historyQuery.error.message : '';
   const actionModalRef = useRef<HTMLElement>(null);
   const deleteModalRef = useRef<HTMLElement>(null);
   const itemsEndRef = useRef<HTMLDivElement>(null);
@@ -105,14 +135,10 @@ export function DashboardPage({
     [consumptionRequests],
   );
   async function loadNotice(signal?: AbortSignal) {
-    const result = await noticeQuery.refetch({ cancelRefetch: true });
-    if (signal?.aborted) return;
-    setNoticeCounts(result.data ?? { overdue: 0, expiring: 0 });
+    if (!signal?.aborted) await noticeQuery.refetch({ cancelRefetch: true });
   }
   async function loadConsumptionRequests(signal?: AbortSignal) {
-    const result = await consumptionRequestsQuery.refetch({ cancelRefetch: true });
-    if (signal?.aborted) return;
-    setConsumptionRequests(result.data ?? []);
+    if (!signal?.aborted) await consumptionRequestsQuery.refetch({ cancelRefetch: true });
   }
   async function load(signal?: AbortSignal) {
     void loadNotice(signal);
@@ -165,21 +191,15 @@ export function DashboardPage({
     historyHasMore,
     historyLoadingMore,
   ]);
-  const overdueCount = noticeCounts.overdue;
-  const expiringCount = noticeCounts.expiring;
-  function openAction(item: Item) {
-    setActionItem(item);
-    setActionQuantity(1);
-    setActionError('');
-    setActionSaving(false);
-  }
+  const overdueCount = noticeQuery.data?.overdue ?? 0;
+  const expiringCount = noticeQuery.data?.expiring ?? 0;
   function requestFor(item: Item) {
     return latestConsumptionRequests.find(
       (request) => request.item.id === item.id && request.requester.id === current.userId,
     );
   }
-  function openExpiry(state: ExpiryItemState) {
-    setExpiryStateFilter(state);
+  function openExpiryView(state: ExpiryItemState) {
+    openExpiry(state);
     setView('expiry');
   }
   async function confirmAction() {
@@ -190,13 +210,10 @@ export function DashboardPage({
     setActionError('');
     setActionSaving(true);
     try {
-      const approvedRequest = requestFor(actionItem);
       if (isDiscard) {
-        await api.discardItem(actionItem.id, current.userId, actionQuantity);
-      } else if (actionItem.userId !== current.userId && approvedRequest?.status !== 'APPROVED') {
-        await api.requestConsumption(actionItem.id, current.userId, actionQuantity);
+        await itemActionMutation.mutateAsync({ item: actionItem, quantity: actionQuantity });
       } else {
-        await api.consumeItem(actionItem.id, current.userId, actionQuantity);
+        await itemActionMutation.mutateAsync({ item: actionItem, quantity: actionQuantity });
       }
       setActionItem(null);
       await load();
@@ -213,7 +230,7 @@ export function DashboardPage({
     setDeleteSaving(true);
     setDeleteError('');
     try {
-      await api.deleteItem(deleteItem.id, current.userId);
+      await deleteMutation.mutateAsync(deleteItem);
       await storedItemsQuery.refetch();
       setDeleteItem(null);
       setDetailItem(null);
@@ -228,7 +245,7 @@ export function DashboardPage({
       <button
         type="button"
         className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl bg-[#fff0ef] p-[15px] text-left text-[#7c3431] transition-colors hover:bg-[#ffe7e5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c44545] focus-visible:ring-offset-2"
-        onClick={() => openExpiry('overdue')}
+        onClick={() => openExpiryView('overdue')}
         aria-label={`기한이 지난 음식 ${overdueCount}개 확인하기`}
       >
         <div className="grid h-[31px] w-[31px] shrink-0 place-items-center rounded-[10px] bg-[#f1bc4d] font-extrabold text-white">
@@ -248,7 +265,7 @@ export function DashboardPage({
       <button
         type="button"
         className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl bg-[#fff7df] p-[15px] text-left text-[#675022] transition-colors hover:bg-[#fff0c2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c48a25] focus-visible:ring-offset-2"
-        onClick={() => openExpiry('expiring')}
+        onClick={() => openExpiryView('expiring')}
         aria-label={`곧 만료되는 음식 ${expiringCount}개 확인하기`}
       >
         <div className="grid h-[31px] w-[31px] shrink-0 place-items-center rounded-[10px] bg-[#f1bc4d] font-extrabold text-white">
@@ -328,7 +345,7 @@ export function DashboardPage({
                     <button
                       className="rounded-lg bg-[#173e35] px-2.5 py-2 text-[12px] font-bold text-white disabled:opacity-50"
                       onClick={async () => {
-                        await api.reviewConsumptionRequest(request.id, current.userId, true);
+                        await reviewMutation.mutateAsync({ requestId: request.id, approved: true });
                         await load();
                       }}
                     >
@@ -337,7 +354,10 @@ export function DashboardPage({
                     <button
                       className="rounded-lg border border-[#dce5e0] bg-white px-2.5 py-2 text-[12px] font-bold text-[#586a61]"
                       onClick={async () => {
-                        await api.reviewConsumptionRequest(request.id, current.userId, false);
+                        await reviewMutation.mutateAsync({
+                          requestId: request.id,
+                          approved: false,
+                        });
                         await load();
                       }}
                     >
@@ -541,10 +561,8 @@ export function DashboardPage({
           consumptionRequests={consumptionRequests}
           onClose={() => setDetailItem(null)}
           onEdit={() => setEditingItem(detailItem)}
-          onRequestCancelled={(requestId) => {
-            setConsumptionRequests((requests) =>
-              requests.filter((request) => request.id !== requestId),
-            );
+          onRequestCancelled={(_requestId) => {
+            void consumptionRequestsQuery.refetch();
           }}
           canDelete={detailItem.userId === current.userId}
           onDelete={() => {
