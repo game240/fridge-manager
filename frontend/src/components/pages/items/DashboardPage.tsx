@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import {
   History as HistoryIcon,
   LogOut,
@@ -93,6 +93,27 @@ export function DashboardPage({
   const historyLoadingMore = historyQuery.isFetchingNextPage;
   const historyLoading = historyQuery.isLoading;
   const historyError = historyQuery.error instanceof Error ? historyQuery.error.message : '';
+  const itemActionMutation = useMutation({
+    mutationFn: async ({ item, quantity }: { item: Item; quantity: number }) => {
+      if (expiryState(item.expiryDate) === 'overdue') {
+        return api.discardItem(item.id, current.userId, quantity);
+      }
+      const request = consumptionRequests.find(
+        (candidate) => candidate.item.id === item.id && candidate.requester.id === current.userId,
+      );
+      if (item.userId !== current.userId && request?.status !== 'APPROVED') {
+        return api.requestConsumption(item.id, current.userId, quantity);
+      }
+      return api.consumeItem(item.id, current.userId, quantity);
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (item: Item) => api.deleteItem(item.id, current.userId),
+  });
+  const reviewMutation = useMutation({
+    mutationFn: ({ requestId, approved }: { requestId: number; approved: boolean }) =>
+      api.reviewConsumptionRequest(requestId, current.userId, approved),
+  });
   const actionModalRef = useRef<HTMLElement>(null);
   const deleteModalRef = useRef<HTMLElement>(null);
   const itemsEndRef = useRef<HTMLDivElement>(null);
@@ -185,13 +206,10 @@ export function DashboardPage({
     setActionError('');
     setActionSaving(true);
     try {
-      const approvedRequest = requestFor(actionItem);
       if (isDiscard) {
-        await api.discardItem(actionItem.id, current.userId, actionQuantity);
-      } else if (actionItem.userId !== current.userId && approvedRequest?.status !== 'APPROVED') {
-        await api.requestConsumption(actionItem.id, current.userId, actionQuantity);
+        await itemActionMutation.mutateAsync({ item: actionItem, quantity: actionQuantity });
       } else {
-        await api.consumeItem(actionItem.id, current.userId, actionQuantity);
+        await itemActionMutation.mutateAsync({ item: actionItem, quantity: actionQuantity });
       }
       setActionItem(null);
       await load();
@@ -208,7 +226,7 @@ export function DashboardPage({
     setDeleteSaving(true);
     setDeleteError('');
     try {
-      await api.deleteItem(deleteItem.id, current.userId);
+      await deleteMutation.mutateAsync(deleteItem);
       await storedItemsQuery.refetch();
       setDeleteItem(null);
       setDetailItem(null);
@@ -323,7 +341,7 @@ export function DashboardPage({
                     <button
                       className="rounded-lg bg-[#173e35] px-2.5 py-2 text-[12px] font-bold text-white disabled:opacity-50"
                       onClick={async () => {
-                        await api.reviewConsumptionRequest(request.id, current.userId, true);
+                        await reviewMutation.mutateAsync({ requestId: request.id, approved: true });
                         await load();
                       }}
                     >
@@ -332,7 +350,10 @@ export function DashboardPage({
                     <button
                       className="rounded-lg border border-[#dce5e0] bg-white px-2.5 py-2 text-[12px] font-bold text-[#586a61]"
                       onClick={async () => {
-                        await api.reviewConsumptionRequest(request.id, current.userId, false);
+                        await reviewMutation.mutateAsync({
+                          requestId: request.id,
+                          approved: false,
+                        });
                         await load();
                       }}
                     >

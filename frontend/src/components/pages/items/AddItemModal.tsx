@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import { api, type Item } from '@/api';
 import { cn } from '@/utils/cn';
@@ -30,16 +31,24 @@ export function AddItem({
   const [isShared, setShared] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const createItemMutation = useMutation({
+    mutationFn: () => api.createItem({ name, expiryDate, zone, quantity, isShared, userId }),
+    onSuccess: () => {
+      onAdded();
+      onClose();
+    },
+    onError: (err) => {
+      setError(err instanceof Error ? err.message : '등록하지 못했습니다.');
+    },
+  });
   async function submit() {
-    if (saving) return;
+    if (saving || createItemMutation.isPending) return;
     setSaving(true);
     setError('');
     try {
-      await api.createItem({ name, expiryDate, zone, quantity, isShared, userId });
-      onAdded();
-      onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '등록하지 못했습니다.');
+      await createItemMutation.mutateAsync();
+    } catch {
+      // The mutation error is rendered below.
     } finally {
       setSaving(false);
     }

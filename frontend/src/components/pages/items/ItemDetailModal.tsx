@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { api, ConsumptionRequest, Item } from '@/api';
 import { cn } from '@/utils/cn';
@@ -32,6 +33,14 @@ export function ItemDetailModal({
   const [cancellingRequestId, setCancellingRequestId] = useState<number | null>(null);
   const [requestToCancel, setRequestToCancel] = useState<ConsumptionRequest | null>(null);
   const [requestError, setRequestError] = useState('');
+  const cancelRequestMutation = useMutation({
+    mutationFn: (request: ConsumptionRequest) =>
+      api.cancelConsumptionRequest(request.id, currentUserId),
+    onSuccess: (_result, request) => onRequestCancelled(request.id),
+    onError: (error) => {
+      setRequestError(error instanceof Error ? error.message : '요청을 취소하지 못했습니다.');
+    },
+  });
   useModalBehavior(
     modalRef,
     () => {
@@ -61,14 +70,12 @@ export function ItemDetailModal({
       .values(),
   );
   async function cancelRequest(request: ConsumptionRequest) {
-    setCancellingRequestId(request.id);
     setRequestError('');
     try {
-      await api.cancelConsumptionRequest(request.id, currentUserId);
-      onRequestCancelled(request.id);
+      setCancellingRequestId(request.id);
+      await cancelRequestMutation.mutateAsync(request);
       return true;
-    } catch (error) {
-      setRequestError(error instanceof Error ? error.message : '요청을 취소하지 못했습니다.');
+    } catch {
       return false;
     } finally {
       setCancellingRequestId(null);

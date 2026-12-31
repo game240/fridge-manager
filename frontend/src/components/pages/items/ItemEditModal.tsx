@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { api, Item } from '@/api';
 import { Input } from '../../atoms/Input';
@@ -27,6 +28,21 @@ export function ItemEditModal({
   const [isShared, setShared] = useState(item.isShared);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const updateItemMutation = useMutation({
+    mutationFn: () =>
+      api.updateItem(item.id, {
+        userId: currentUserId,
+        name: name.trim(),
+        quantity,
+        expiryDate,
+        zone,
+        isShared,
+      }),
+    onSuccess: onSaved,
+    onError: (err) => {
+      setError(err instanceof Error ? err.message : '수정하지 못했습니다.');
+    },
+  });
 
   async function save() {
     if (!name.trim()) {
@@ -36,17 +52,9 @@ export function ItemEditModal({
     setSaving(true);
     setError('');
     try {
-      const updated = await api.updateItem(item.id, {
-        userId: currentUserId,
-        name: name.trim(),
-        quantity,
-        expiryDate,
-        zone,
-        isShared,
-      });
-      onSaved(updated);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '수정하지 못했습니다.');
+      await updateItemMutation.mutateAsync();
+    } catch {
+      // The mutation error is rendered below.
     } finally {
       setSaving(false);
     }
