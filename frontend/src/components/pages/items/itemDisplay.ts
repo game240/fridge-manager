@@ -1,7 +1,21 @@
 export const zoneLabels = { ALL: '전체', FRIDGE: '냉장', FREEZER: '냉동' } as const;
 
-export const dayDiff = (date: string) =>
-  Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+const KST = 'Asia/Seoul';
+
+function kstDateKey(date: Date) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: KST }).format(date);
+}
+
+function dateKey(value: string) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  return kstDateKey(new Date(value));
+}
+
+export const dayDiff = (date: string) => {
+  const target = Date.parse(`${dateKey(date)}T00:00:00Z`);
+  const today = Date.parse(`${kstDateKey(new Date())}T00:00:00Z`);
+  return Math.round((target - today) / 86400000);
+};
 
 export const dday = (date: string) => {
   const diff = dayDiff(date);
@@ -16,20 +30,18 @@ export const expiryState = (date: string) => {
 };
 
 export const dateAfter = (days: number) => {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
+  const date = new Date(`${kstDateKey(new Date())}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 };
 
 export const formatDate = (date: string) =>
-  new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeZone: 'Asia/Seoul' }).format(
-    new Date(date),
-  );
+  new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeZone: KST }).format(new Date(date));
 
 export function formatDateTime(date: string) {
   return new Intl.DateTimeFormat('ko-KR', {
     dateStyle: 'medium',
     timeStyle: 'short',
-    timeZone: 'Asia/Seoul',
+    timeZone: KST,
   }).format(new Date(date));
 }
