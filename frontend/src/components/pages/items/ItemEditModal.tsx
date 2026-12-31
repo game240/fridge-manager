@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { api, Item } from '@/api';
 import { Input } from '../../atoms/Input';
@@ -28,6 +28,7 @@ export function ItemEditModal({
   const [isShared, setShared] = useState(item.isShared);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const queryClient = useQueryClient();
   const updateItemMutation = useMutation({
     mutationFn: () =>
       api.updateItem(item.id, {
@@ -38,7 +39,11 @@ export function ItemEditModal({
         zone,
         isShared,
       }),
-    onSuccess: onSaved,
+    onSuccess: (updated) => {
+      void queryClient.invalidateQueries({ queryKey: ['stored-items'] });
+      void queryClient.invalidateQueries({ queryKey: ['expiry-items'] });
+      onSaved(updated);
+    },
     onError: (err) => {
       setError(err instanceof Error ? err.message : '수정하지 못했습니다.');
     },

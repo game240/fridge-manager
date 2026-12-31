@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { api, ConsumptionRequest, Item } from '@/api';
 import { cn } from '@/utils/cn';
@@ -33,10 +33,14 @@ export function ItemDetailModal({
   const [cancellingRequestId, setCancellingRequestId] = useState<number | null>(null);
   const [requestToCancel, setRequestToCancel] = useState<ConsumptionRequest | null>(null);
   const [requestError, setRequestError] = useState('');
+  const queryClient = useQueryClient();
   const cancelRequestMutation = useMutation({
     mutationFn: (request: ConsumptionRequest) =>
       api.cancelConsumptionRequest(request.id, currentUserId),
-    onSuccess: (_result, request) => onRequestCancelled(request.id),
+    onSuccess: (_result, request) => {
+      void queryClient.invalidateQueries({ queryKey: ['consumption-requests'] });
+      onRequestCancelled(request.id);
+    },
     onError: (error) => {
       setRequestError(error instanceof Error ? error.message : '요청을 취소하지 못했습니다.');
     },

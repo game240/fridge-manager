@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   History as HistoryIcon,
   LogOut,
@@ -70,6 +70,7 @@ export function DashboardPage({
       return { overdue: overdue.count, expiring: expiring.count };
     },
   });
+  const queryClient = useQueryClient();
   const consumptionRequestsQuery = useQuery({
     queryKey: ['consumption-requests', current.userId],
     queryFn: () => api.consumptionRequests(current.userId),
@@ -121,13 +122,30 @@ export function DashboardPage({
       }
       return api.consumeItem(item.id, current.userId, quantity);
     },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['stored-items'] });
+      void queryClient.invalidateQueries({ queryKey: ['item-history'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-notice'] });
+      void queryClient.invalidateQueries({ queryKey: ['consumption-requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['expiry-items'] });
+    },
   });
   const deleteMutation = useMutation({
     mutationFn: (item: Item) => api.deleteItem(item.id, current.userId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['stored-items'] });
+      void queryClient.invalidateQueries({ queryKey: ['item-history'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-notice'] });
+      void queryClient.invalidateQueries({ queryKey: ['expiry-items'] });
+    },
   });
   const reviewMutation = useMutation({
     mutationFn: ({ requestId, approved }: { requestId: number; approved: boolean }) =>
       api.reviewConsumptionRequest(requestId, current.userId, approved),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['consumption-requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['stored-items'] });
+    },
   });
   const actionModalRef = useRef<HTMLElement>(null);
   const deleteModalRef = useRef<HTMLElement>(null);
