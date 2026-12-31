@@ -20,6 +20,7 @@ import { ExpiryItemsPage } from './expiry/ExpiryItemsPage';
 import { dday, expiryState, formatDateTime, zoneLabels } from './itemDisplay';
 import { useModalBehavior } from './useModalBehavior';
 import { latestRequestPerRequester, RequestErrorState } from './dashboardHelpers';
+import { HistoryCard, StoredItemCard } from './ItemCards';
 
 export function DashboardPage({
   current,
@@ -493,75 +494,14 @@ export function DashboardPage({
             <>
               <div className="grid gap-[9px]">
                 {items.map((item) => (
-                  <article
-                    className={cn(
-                      'flex cursor-pointer items-center justify-between gap-2.5 rounded-2xl border border-[#e3ebe6] bg-white p-[15px] shadow-[0_3px_12px_#173e3505]',
-                      expiryState(item.expiryDate),
-                    )}
+                  <StoredItemCard
                     key={item.id}
-                    onClick={() => setDetailItem(item)}
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <span
-                        className={cn(
-                          'grid place-items-center w-[43px] h-[43px] shrink-0 rounded-[13px] bg-[#e8f1ed] text-[11px] font-extrabold text-[#40836c]',
-                          expiryState(item.expiryDate) === 'overdue' &&
-                            'bg-[#ffe7e5] text-[#c44545]',
-                          expiryState(item.expiryDate) === 'expiring' &&
-                            'bg-[#fff0e7] text-[#d56a40]',
-                        )}
-                      >
-                        {dday(item.expiryDate)}
-                      </span>
-                      <div className="min-w-0">
-                        <h3 className="flex flex-wrap items-center gap-1.5">
-                          <span className="break-words">{item.name}</span>
-                          <ItemScopeBadge isShared={item.isShared} />
-                          <small className="font-medium">× {item.quantity}개 남음</small>
-                        </h3>
-                        <div className="flex items-center gap-[5px] text-[11px] font-medium text-[#586a61]">
-                          <span
-                            className="h-[7px] w-[7px] rounded-full"
-                            style={{ backgroundColor: item.user.colorCode }}
-                          />
-                          {item.user.name}
-                        </div>
-                      </div>
-                    </div>
-                    {(() => {
-                      const ownedByCurrentUser = item.userId === current.userId;
-                      const request = requestFor(item);
-                      const canConsume = ownedByCurrentUser || request?.status === 'APPROVED';
-                      const isPending = !ownedByCurrentUser && request?.status === 'PENDING';
-                      if (!ownedByCurrentUser && isPending) {
-                        return (
-                          <span className="shrink-0 whitespace-nowrap rounded-[9px] border border-[#dce5e0] bg-[#f7fbf8] px-[9px] py-2 text-[13px] font-semibold text-[#71847a]">
-                            승인 대기 중
-                          </span>
-                        );
-                      }
-                      return (
-                        <button
-                          className={cn(
-                            'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[14px] font-medium text-[#4b8975]',
-                            expiryState(item.expiryDate) === 'overdue' &&
-                              'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]',
-                          )}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            openAction(item);
-                          }}
-                        >
-                          <Check size={16} />{' '}
-                          {expiryState(item.expiryDate) === 'overdue'
-                            ? '버렸어요'
-                            : canConsume
-                              ? '먹었어요'
-                              : '제가 먹을래요'}
-                        </button>
-                      );
-                    })()}
-                  </article>
+                    item={item}
+                    currentUserId={current.userId}
+                    request={requestFor(item)}
+                    onOpenDetail={setDetailItem}
+                    onOpenAction={openAction}
+                  />
                 ))}
               </div>
               <div ref={itemsEndRef} className="h-1" aria-hidden="true" />
@@ -604,54 +544,7 @@ export function DashboardPage({
             <>
               <div className="mt-3 grid gap-[9px]">
                 {history.map((entry) => (
-                  <article
-                    className="rounded-2xl border border-[#e3ebe6] bg-white p-[15px] shadow-[0_3px_12px_#173e3505]"
-                    key={entry.id}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="flex flex-wrap items-center gap-1.5">
-                          <span className="break-words">{entry.item.name}</span>
-                          <ItemScopeBadge isShared={entry.item.isShared} />
-                          <small className="font-medium">× {entry.quantity}개</small>
-                        </h3>
-                        <div className="mt-1 grid gap-1 text-[11px] font-medium text-[#586a61]">
-                          <div className="flex flex-wrap items-center gap-1">
-                            <span className="font-bold text-[#36564b]">주인</span>
-                            <span
-                              className="size-2 rounded-full"
-                              style={{ backgroundColor: entry.item.user.colorCode }}
-                            />
-                            {entry.item.user.name}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1">
-                            <span className="font-bold text-[#36564b]">
-                              {entry.action === 'CONSUMED' ? '먹은 사람' : '처리한 사람'}
-                            </span>
-                            <span
-                              className="size-2 rounded-full"
-                              style={{ backgroundColor: entry.user.colorCode }}
-                            />
-                            {entry.user.name}
-                          </div>
-                          <span className="text-[#74847c]">{formatDateTime(entry.occurredAt)}</span>
-                        </div>
-                      </div>
-                      <span
-                        className={cn(
-                          'shrink-0 rounded-lg border px-2 py-1 text-[11px] font-bold',
-                          entry.action === 'CONSUMED'
-                            ? 'border-[#b9d9c8] bg-[#eef8f1] text-[#1f674d]'
-                            : 'border-[#f0d2c1] bg-[#fff0e7] text-[#d56a40]',
-                        )}
-                      >
-                        {entry.action === 'CONSUMED' ? '소비' : '폐기'}
-                      </span>
-                    </div>
-                    <p className="m-0 mt-3 text-[12px] font-medium text-[#586a61]">
-                      처리 후 {entry.remainingQuantity}개 남음
-                    </p>
-                  </article>
+                  <HistoryCard key={entry.id} entry={entry} />
                 ))}
               </div>
               <div ref={historyEndRef} className="h-1" aria-hidden="true" />
