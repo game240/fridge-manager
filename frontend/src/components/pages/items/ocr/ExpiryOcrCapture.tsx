@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Camera, LoaderCircle } from 'lucide-react';
-import { cn } from '../../../../utils/cn';
+import { cn } from '@/utils/cn';
 import { parseExpiryWithLlm, shouldUseLlm } from './llmExpiryParser';
 import { recognizeExpiry } from './ocrEngine';
 import type { ExpiryDateCandidate, OcrStatus } from './ocrTypes';

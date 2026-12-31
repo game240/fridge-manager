@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
-  Check,
   History as HistoryIcon,
   LogOut,
   Minus,
@@ -9,46 +9,17 @@ import {
   Refrigerator,
   Snowflake,
 } from 'lucide-react';
-import { api, ConsumptionRequest, ExpiryItemState, Item, ItemHistory } from '../../../api';
+import { api, ConsumptionRequest, ExpiryItemState, Item } from '@/api';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../atoms/Tooltip';
-import { cn } from '../../../utils/cn';
+import { cn } from '@/utils/cn';
 import { AddItem } from './AddItemModal';
 import { ItemDetailModal } from './ItemDetailModal';
 import { ItemEditModal } from './ItemEditModal';
-import { ItemScopeBadge } from './ItemScopeBadge';
 import { ExpiryItemsPage } from './expiry/ExpiryItemsPage';
-import { dday, expiryState, formatDateTime, zoneLabels } from './itemDisplay';
+import { expiryState, zoneLabels } from './itemDisplay';
 import { useModalBehavior } from './useModalBehavior';
-
-function RequestErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return (
-    <div className="grid justify-items-center gap-3 px-5 py-12 text-center" role="alert">
-      <p className="m-0 text-[13px] text-[#c44545]">{message}</p>
-      <button
-        className="rounded-lg border border-[#dce5e0] bg-white px-3.5 py-2 text-[12px] font-bold text-[#36564b] transition-colors hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2"
-        onClick={onRetry}
-      >
-        다시 시도
-      </button>
-    </div>
-  );
-}
-
-function latestRequestPerRequester(requests: ConsumptionRequest[]) {
-  const latest = new Map<string, ConsumptionRequest>();
-  for (const request of requests) {
-    const key = `${request.item.id}:${request.requester.id}`;
-    const previous = latest.get(key);
-    if (
-      !previous ||
-      request.createdAt > previous.createdAt ||
-      (request.createdAt === previous.createdAt && request.id > previous.id)
-    ) {
-      latest.set(key, request);
-    }
-  }
-  return [...latest.values()];
-}
+import { latestRequestPerRequester, RequestErrorState } from './dashboardHelpers';
+import { HistoryCard, StoredItemCard } from './ItemCards';
 
 export function DashboardPage({
   current,
@@ -59,14 +30,7 @@ export function DashboardPage({
 }) {
   type View = 'stored' | 'history' | 'expiry';
   const PAGE_SIZE = 20;
-  const [items, setItems] = useState<Item[]>([]);
-  const [itemsHasMore, setItemsHasMore] = useState(false);
-  const [itemsTotal, setItemsTotal] = useState(0);
-  const [itemsLoadingMore, setItemsLoadingMore] = useState(false);
   const [noticeCounts, setNoticeCounts] = useState({ overdue: 0, expiring: 0 });
-  const [history, setHistory] = useState<ItemHistory[]>([]);
-  const [historyHasMore, setHistoryHasMore] = useState(false);
-  const [historyLoadingMore, setHistoryLoadingMore] = useState(false);
   const [consumptionRequests, setConsumptionRequests] = useState<ConsumptionRequest[]>([]);
   const [view, setView] = useState<View>('stored');
   const [zone, setZone] = useState<keyof typeof zoneLabels>('ALL');
@@ -76,10 +40,6 @@ export function DashboardPage({
   const [detailItem, setDetailItem] = useState<Item | null>(null);
   const [deleteItem, setDeleteItem] = useState<Item | null>(null);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyError, setHistoryError] = useState('');
   const [expiryStateFilter, setExpiryStateFilter] = useState<ExpiryItemState>('overdue');
   const [expiryRefreshKey, setExpiryRefreshKey] = useState(0);
   const [actionQuantity, setActionQuantity] = useState(1);
@@ -87,6 +47,53 @@ export function DashboardPage({
   const [actionSaving, setActionSaving] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [deleteSaving, setDeleteSaving] = useState(false);
+  const noticeQuery = useQuery({
+    queryKey: ['dashboard-notice'],
+    queryFn: async () => {
+      const [overdue, expiring] = await Promise.all([
+        api.expiryItems('overdue', undefined, undefined, 1, 1),
+        api.expiryItems('expiring', undefined, undefined, 1, 1),
+      ]);
+      return { overdue: overdue.count, expiring: expiring.count };
+    },
+  });
+  const consumptionRequestsQuery = useQuery({
+    queryKey: ['consumption-requests', current.userId],
+    queryFn: () => api.consumptionRequests(current.userId),
+  });
+  const storedItemsQuery = useInfiniteQuery({
+    queryKey: ['stored-items', zone, mine ? current.userId : null],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) => {
+      const query = new URLSearchParams({ page: String(pageParam), limit: String(PAGE_SIZE) });
+      if (zone !== 'ALL') query.set('zone', zone);
+      if (mine) query.set('mineUserId', String(current.userId));
+      return api.items(`?${query}`, signal);
+    },
+    getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length + 1 : undefined),
+  });
+  const items = storedItemsQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const itemsTotal = storedItemsQuery.data?.pages[0]?.total ?? 0;
+  const itemsHasMore = Boolean(storedItemsQuery.hasNextPage);
+  const itemsLoadingMore = storedItemsQuery.isFetchingNextPage;
+  const loading = storedItemsQuery.isLoading;
+  const loadError = storedItemsQuery.error instanceof Error ? storedItemsQuery.error.message : '';
+  const historyQuery = useInfiniteQuery({
+    queryKey: ['item-history', mine ? current.userId : null],
+    initialPageParam: 1,
+    enabled: view === 'history',
+    queryFn: ({ pageParam, signal }) => {
+      const query = new URLSearchParams({ page: String(pageParam), limit: String(PAGE_SIZE) });
+      if (mine) query.set('userId', String(current.userId));
+      return api.history(`?${query}`, signal);
+    },
+    getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length + 1 : undefined),
+  });
+  const history = historyQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const historyHasMore = Boolean(historyQuery.hasNextPage);
+  const historyLoadingMore = historyQuery.isFetchingNextPage;
+  const historyLoading = historyQuery.isLoading;
+  const historyError = historyQuery.error instanceof Error ? historyQuery.error.message : '';
   const actionModalRef = useRef<HTMLElement>(null);
   const deleteModalRef = useRef<HTMLElement>(null);
   const itemsEndRef = useRef<HTMLDivElement>(null);
@@ -97,105 +104,43 @@ export function DashboardPage({
     () => latestRequestPerRequester(consumptionRequests),
     [consumptionRequests],
   );
-  async function loadNotice() {
-    try {
-      const [overdue, expiring] = await Promise.all([
-        api.expiryItems('overdue', undefined, undefined, 1, 1),
-        api.expiryItems('expiring', undefined, undefined, 1, 1),
-      ]);
-      setNoticeCounts({ overdue: overdue.count, expiring: expiring.count });
-    } catch {
-      setNoticeCounts({ overdue: 0, expiring: 0 });
-    }
+  async function loadNotice(signal?: AbortSignal) {
+    const result = await noticeQuery.refetch({ cancelRefetch: true });
+    if (signal?.aborted) return;
+    setNoticeCounts(result.data ?? { overdue: 0, expiring: 0 });
   }
-  async function loadConsumptionRequests() {
-    try {
-      setConsumptionRequests(await api.consumptionRequests(current.userId));
-    } catch {
-      setConsumptionRequests([]);
-    }
+  async function loadConsumptionRequests(signal?: AbortSignal) {
+    const result = await consumptionRequestsQuery.refetch({ cancelRefetch: true });
+    if (signal?.aborted) return;
+    setConsumptionRequests(result.data ?? []);
   }
-  async function load() {
-    setLoading(true);
-    setLoadError('');
-    setItemsTotal(0);
-    void loadNotice();
-    void loadConsumptionRequests();
-    const query = new URLSearchParams();
-    if (zone !== 'ALL') query.set('zone', zone);
-    if (mine) query.set('mineUserId', String(current.userId));
-    query.set('page', '1');
-    query.set('limit', String(PAGE_SIZE));
-    try {
-      const result = await api.items(`?${query}`);
-      setItems(result.items);
-      setItemsTotal(result.total);
-      setItemsHasMore(result.hasMore);
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : '보관 목록을 불러오지 못했습니다.');
-      setItemsHasMore(false);
-    } finally {
-      setLoading(false);
-    }
+  async function load(signal?: AbortSignal) {
+    void loadNotice(signal);
+    void loadConsumptionRequests(signal);
+    await storedItemsQuery.refetch();
   }
   async function loadMoreItems() {
-    if (loading || itemsLoadingMore || !itemsHasMore) return;
-    setItemsLoadingMore(true);
-    const query = new URLSearchParams({
-      page: String(Math.floor(items.length / PAGE_SIZE) + 1),
-      limit: String(PAGE_SIZE),
-    });
-    if (zone !== 'ALL') query.set('zone', zone);
-    if (mine) query.set('mineUserId', String(current.userId));
-    try {
-      const result = await api.items(`?${query}`);
-      setItems((currentItems) => [...currentItems, ...result.items]);
-      setItemsHasMore(result.hasMore);
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : '보관 목록을 더 불러오지 못했습니다.');
-    } finally {
-      setItemsLoadingMore(false);
-    }
+    if (!storedItemsQuery.hasNextPage || storedItemsQuery.isFetchingNextPage) return;
+    await storedItemsQuery.fetchNextPage();
   }
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [zone, mine]);
-  async function loadHistory() {
-    setHistoryLoading(true);
-    setHistoryError('');
-    const query = new URLSearchParams({ page: '1', limit: String(PAGE_SIZE) });
-    if (mine) query.set('userId', String(current.userId));
-    try {
-      const result = await api.history(`?${query}`);
-      setHistory(result.items);
-      setHistoryHasMore(result.hasMore);
-    } catch (err) {
-      setHistoryHasMore(false);
-      setHistoryError(err instanceof Error ? err.message : '소비 기록을 불러오지 못했습니다.');
-    } finally {
-      setHistoryLoading(false);
-    }
+  async function loadHistory(signal?: AbortSignal) {
+    if (signal?.aborted) return;
+    await historyQuery.refetch();
   }
   useEffect(() => {
-    if (view === 'history') loadHistory();
+    if (view !== 'history') return;
+    const controller = new AbortController();
+    void loadHistory(controller.signal);
+    return () => controller.abort();
   }, [view, mine]);
   async function loadMoreHistory() {
-    if (historyLoading || historyLoadingMore || !historyHasMore) return;
-    setHistoryLoadingMore(true);
-    const query = new URLSearchParams({
-      page: String(Math.floor(history.length / PAGE_SIZE) + 1),
-      limit: String(PAGE_SIZE),
-    });
-    if (mine) query.set('userId', String(current.userId));
-    try {
-      const result = await api.history(`?${query}`);
-      setHistory((currentHistory) => [...currentHistory, ...result.items]);
-      setHistoryHasMore(result.hasMore);
-    } catch (err) {
-      setHistoryError(err instanceof Error ? err.message : '소비 기록을 더 불러오지 못했습니다.');
-    } finally {
-      setHistoryLoadingMore(false);
-    }
+    if (!historyQuery.hasNextPage || historyQuery.isFetchingNextPage) return;
+    await historyQuery.fetchNextPage();
   }
   useEffect(() => {
     const target =
@@ -269,7 +214,7 @@ export function DashboardPage({
     setDeleteError('');
     try {
       await api.deleteItem(deleteItem.id, current.userId);
-      setItems((currentItems) => currentItems.filter((item) => item.id !== deleteItem.id));
+      await storedItemsQuery.refetch();
       setDeleteItem(null);
       setDetailItem(null);
     } catch (err) {
@@ -515,75 +460,14 @@ export function DashboardPage({
             <>
               <div className="grid gap-[9px]">
                 {items.map((item) => (
-                  <article
-                    className={cn(
-                      'flex cursor-pointer items-center justify-between gap-2.5 rounded-2xl border border-[#e3ebe6] bg-white p-[15px] shadow-[0_3px_12px_#173e3505]',
-                      expiryState(item.expiryDate),
-                    )}
+                  <StoredItemCard
                     key={item.id}
-                    onClick={() => setDetailItem(item)}
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <span
-                        className={cn(
-                          'grid place-items-center w-[43px] h-[43px] shrink-0 rounded-[13px] bg-[#e8f1ed] text-[11px] font-extrabold text-[#40836c]',
-                          expiryState(item.expiryDate) === 'overdue' &&
-                            'bg-[#ffe7e5] text-[#c44545]',
-                          expiryState(item.expiryDate) === 'expiring' &&
-                            'bg-[#fff0e7] text-[#d56a40]',
-                        )}
-                      >
-                        {dday(item.expiryDate)}
-                      </span>
-                      <div className="min-w-0">
-                        <h3 className="flex flex-wrap items-center gap-1.5">
-                          <span className="break-words">{item.name}</span>
-                          <ItemScopeBadge isShared={item.isShared} />
-                          <small className="font-medium">× {item.quantity}개 남음</small>
-                        </h3>
-                        <div className="flex items-center gap-[5px] text-[11px] font-medium text-[#586a61]">
-                          <span
-                            className="h-[7px] w-[7px] rounded-full"
-                            style={{ backgroundColor: item.user.colorCode }}
-                          />
-                          {item.user.name}
-                        </div>
-                      </div>
-                    </div>
-                    {(() => {
-                      const ownedByCurrentUser = item.userId === current.userId;
-                      const request = requestFor(item);
-                      const canConsume = ownedByCurrentUser || request?.status === 'APPROVED';
-                      const isPending = !ownedByCurrentUser && request?.status === 'PENDING';
-                      if (!ownedByCurrentUser && isPending) {
-                        return (
-                          <span className="shrink-0 whitespace-nowrap rounded-[9px] border border-[#dce5e0] bg-[#f7fbf8] px-[9px] py-2 text-[13px] font-semibold text-[#71847a]">
-                            승인 대기 중
-                          </span>
-                        );
-                      }
-                      return (
-                        <button
-                          className={cn(
-                            'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[14px] font-medium text-[#4b8975]',
-                            expiryState(item.expiryDate) === 'overdue' &&
-                              'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]',
-                          )}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            openAction(item);
-                          }}
-                        >
-                          <Check size={16} />{' '}
-                          {expiryState(item.expiryDate) === 'overdue'
-                            ? '버렸어요'
-                            : canConsume
-                              ? '먹었어요'
-                              : '제가 먹을래요'}
-                        </button>
-                      );
-                    })()}
-                  </article>
+                    item={item}
+                    currentUserId={current.userId}
+                    request={requestFor(item)}
+                    onOpenDetail={setDetailItem}
+                    onOpenAction={openAction}
+                  />
                 ))}
               </div>
               <div ref={itemsEndRef} className="h-1" aria-hidden="true" />
@@ -626,54 +510,7 @@ export function DashboardPage({
             <>
               <div className="mt-3 grid gap-[9px]">
                 {history.map((entry) => (
-                  <article
-                    className="rounded-2xl border border-[#e3ebe6] bg-white p-[15px] shadow-[0_3px_12px_#173e3505]"
-                    key={entry.id}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="flex flex-wrap items-center gap-1.5">
-                          <span className="break-words">{entry.item.name}</span>
-                          <ItemScopeBadge isShared={entry.item.isShared} />
-                          <small className="font-medium">× {entry.quantity}개</small>
-                        </h3>
-                        <div className="mt-1 grid gap-1 text-[11px] font-medium text-[#586a61]">
-                          <div className="flex flex-wrap items-center gap-1">
-                            <span className="font-bold text-[#36564b]">주인</span>
-                            <span
-                              className="size-2 rounded-full"
-                              style={{ backgroundColor: entry.item.user.colorCode }}
-                            />
-                            {entry.item.user.name}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1">
-                            <span className="font-bold text-[#36564b]">
-                              {entry.action === 'CONSUMED' ? '먹은 사람' : '처리한 사람'}
-                            </span>
-                            <span
-                              className="size-2 rounded-full"
-                              style={{ backgroundColor: entry.user.colorCode }}
-                            />
-                            {entry.user.name}
-                          </div>
-                          <span className="text-[#74847c]">{formatDateTime(entry.occurredAt)}</span>
-                        </div>
-                      </div>
-                      <span
-                        className={cn(
-                          'shrink-0 rounded-lg border px-2 py-1 text-[11px] font-bold',
-                          entry.action === 'CONSUMED'
-                            ? 'border-[#b9d9c8] bg-[#eef8f1] text-[#1f674d]'
-                            : 'border-[#f0d2c1] bg-[#fff0e7] text-[#d56a40]',
-                        )}
-                      >
-                        {entry.action === 'CONSUMED' ? '소비' : '폐기'}
-                      </span>
-                    </div>
-                    <p className="m-0 mt-3 text-[12px] font-medium text-[#586a61]">
-                      처리 후 {entry.remainingQuantity}개 남음
-                    </p>
-                  </article>
+                  <HistoryCard key={entry.id} entry={entry} />
                 ))}
               </div>
               <div ref={historyEndRef} className="h-1" aria-hidden="true" />
@@ -726,9 +563,7 @@ export function DashboardPage({
             setDetailItem(null);
           }}
           onSaved={(updated) => {
-            setItems((currentItems) =>
-              currentItems.map((item) => (item.id === updated.id ? updated : item)),
-            );
+            void storedItemsQuery.refetch();
             setExpiryRefreshKey((value) => value + 1);
             setEditingItem(null);
             setDetailItem(updated);

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { api, ConsumptionRequest, Item } from '../../../api';
-import { cn } from '../../../utils/cn';
+import { api, ConsumptionRequest, Item } from '@/api';
+import { cn } from '@/utils/cn';
 import { expiryState, formatDate } from './itemDisplay';
 import { useModalBehavior } from './useModalBehavior';
 

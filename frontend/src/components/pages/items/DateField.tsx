@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { ko } from 'react-day-picker/locale';
-import { cn } from '../../../utils/cn';
+import { cn } from '@/utils/cn';
 import { Calendar } from '../../atoms/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '../../atoms/popover';
 import { formatDate } from './itemDisplay';

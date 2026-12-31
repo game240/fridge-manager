@@ -1,4 +1,4 @@
-import { api } from '../../../../api';
+import { api } from '@/api';
 import { getKstTodayIso } from './expiryDateParser';
 import type { ExpiryDateCandidate, ExpiryOcrResult } from './ocrTypes';
 

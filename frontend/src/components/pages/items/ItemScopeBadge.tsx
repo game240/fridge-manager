@@ -1,4 +1,4 @@
-import { cn } from '../../../utils/cn';
+import { cn } from '@/utils/cn';
 
 export function ItemScopeBadge({ isShared }: { isShared: boolean }) {
   return (

@@ -1,82 +1,22 @@
+import { session } from './session';
+import type {
+  ConsumptionRequest,
+  CreateItemPayload,
+  ExpiryItemState,
+  ExpiryItemsResponse,
+  ExpiryLlmParseResponse,
+  HistoryPage,
+  Item,
+  ItemPage,
+  OcrLinePayload,
+  UpdateItemPayload,
+  User,
+} from './api/types';
+
+export type * from './api/types';
+
 const API_BASE = import.meta.env.VITE_API_BASE ?? '/api';
-export type User = { id: number; name: string; colorCode: string };
-export type Item = {
-  id: number;
-  name: string;
-  zone: 'FRIDGE' | 'FREEZER';
-  isShared: boolean;
-  quantity: number;
-  initialQuantity: number;
-  expiryDate: string;
-  status: string;
-  userId: number;
-  user: User;
-};
-export type ItemHistory = {
-  id: number;
-  action: 'CONSUMED' | 'DISCARDED';
-  quantity: number;
-  remainingQuantity: number;
-  occurredAt: string;
-  user: User;
-  item: Item;
-};
-export type ConsumptionRequest = {
-  id: number;
-  quantity: number;
-  remainingQuantity: number;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CONSUMED' | 'CANCELLED';
-  createdAt: string;
-  reviewedAt: string | null;
-  requester: User;
-  item: Item;
-};
-export type ExpiryItemState = 'overdue' | 'expiring';
-export type ItemPage = { items: Item[]; total: number; hasMore: boolean };
-export type HistoryPage = { items: ItemHistory[]; total: number; hasMore: boolean };
-export type ExpiryItemsResponse = {
-  state: ExpiryItemState;
-  count: number;
-  items: Item[];
-  hasMore: boolean;
-};
-export type OcrLinePayload = {
-  text: string;
-  score?: number;
-  box?: [number, number][];
-};
-export type ExpiryLlmParseResponse = {
-  enabled: boolean;
-  result: {
-    expiryDate: string;
-    label: 'expiry' | 'best_before' | 'unknown';
-    confidence: number;
-    evidence: string;
-    needsConfirmation: boolean;
-  } | null;
-};
-export type UpdateItemPayload = { userId: number } & Partial<
-  Pick<Item, 'quantity' | 'isShared' | 'zone'>
-> & {
-    name?: string;
-    expiryDate?: string;
-  };
-export const session = {
-  get: () => {
-    try {
-      return JSON.parse(localStorage.getItem('fridge-session') ?? 'null') as {
-        accessCode: string;
-        userId: number;
-        userName: string;
-      } | null;
-    } catch {
-      return null;
-    }
-  },
-  set: (value: { accessCode: string; userId: number; userName: string }) =>
-    localStorage.setItem('fridge-session', JSON.stringify(value)),
-  clear: () => localStorage.removeItem('fridge-session'),
-};
+export { session } from './session';
 async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -106,22 +46,24 @@ export const api = {
   verify: (code: string) =>
     request<{ valid: boolean }>('/auth/verify', { method: 'POST', body: JSON.stringify({ code }) }),
   users: (accessCode?: string) => request<User[]>('/users', {}, accessCode),
-  items: (params: string) => request<ItemPage>(`/items${params}`),
+  items: (params: string, signal?: AbortSignal) => request<ItemPage>(`/items${params}`, { signal }),
   expiryItems: (
     state: ExpiryItemState,
     zone?: string,
     mineUserId?: number,
     page = 1,
     limit = 20,
+    signal?: AbortSignal,
   ) => {
     const query = new URLSearchParams({ state, page: String(page), limit: String(limit) });
     if (zone && zone !== 'ALL') query.set('zone', zone);
     if (mineUserId) query.set('mineUserId', String(mineUserId));
-    return request<ExpiryItemsResponse>(`/items/expiry?${query}`);
+    return request<ExpiryItemsResponse>(`/items/expiry?${query}`, { signal });
   },
-  history: (params = '') => request<HistoryPage>(`/items/history${params}`),
-  consumptionRequests: (userId: number) =>
-    request<ConsumptionRequest[]>(`/items/consumption-requests?userId=${userId}`),
+  history: (params = '', signal?: AbortSignal) =>
+    request<HistoryPage>(`/items/history${params}`, { signal }),
+  consumptionRequests: (userId: number, signal?: AbortSignal) =>
+    request<ConsumptionRequest[]>(`/items/consumption-requests?userId=${userId}`, { signal }),
   requestConsumption: (id: number, userId: number, quantity: number) =>
     request<ConsumptionRequest>(`/items/${id}/consumption-requests`, {
       method: 'POST',
@@ -136,7 +78,7 @@ export const api = {
     request<{ id: number }>(`/items/consumption-requests/${requestId}?userId=${userId}`, {
       method: 'DELETE',
     }),
-  createItem: (data: unknown) =>
+  createItem: (data: CreateItemPayload) =>
     request<Item>('/items', { method: 'POST', body: JSON.stringify(data) }),
   consumeItem: (id: number, userId: number, quantity: number) =>
     request<Item>(`/items/${id}/consume`, {

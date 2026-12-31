@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Check, Refrigerator } from 'lucide-react';
-import { api, User } from '../../../api';
+import { api, User } from '@/api';
 import { Button } from '../../atoms/Button';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
@@ -9,11 +10,16 @@ type EntryValue = { accessCode: string; userId: number; userName: string };
 
 export function EntryPage({ onReady }: { onReady: (value: EntryValue) => void }) {
   const [code, setCode] = useState('');
-  const [users, setUsers] = useState<User[]>([]);
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const usersQuery = useQuery({
+    queryKey: ['users', code],
+    queryFn: () => api.users(code),
+    enabled: verified && Boolean(code),
+  });
+  const users: User[] = usersQuery.data ?? [];
 
   async function verify() {
     if (verifying) return;
@@ -23,7 +29,7 @@ export function EntryPage({ onReady }: { onReady: (value: EntryValue) => void })
     try {
       const result = await api.verify(enteredCode);
       if (!result.valid) throw new Error('입장 코드가 올바르지 않습니다.');
-      setUsers(await api.users(enteredCode));
+      setCode(enteredCode);
       setVerified(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : '입장할 수 없습니다.');

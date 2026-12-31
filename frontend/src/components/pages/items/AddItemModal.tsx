@@ -1,13 +1,12 @@
 import { useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
-import { api } from '../../../api';
-import { cn } from '../../../utils/cn';
+import { api, type Item } from '@/api';
+import { cn } from '@/utils/cn';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
 import { DateField } from './DateField';
 import { dateAfter } from './itemDisplay';
 import { SharedItemSwitch } from './SharedItemSwitch';
-import { useBodyScrollLock } from './useBodyScrollLock';
 import { useModalBehavior } from './useModalBehavior';
 import { ExpiryOcrCapture } from './ocr/ExpiryOcrCapture';
 
@@ -22,12 +21,11 @@ export function AddItem({
   onClose: () => void;
   onAdded: () => void;
 }) {
-  useBodyScrollLock();
   const modalRef = useRef<HTMLElement>(null);
   useModalBehavior(modalRef, onClose);
   const [name, setName] = useState('');
   const [expiryDate, setExpiryDate] = useState(dateAfter(3));
-  const [zone, setZone] = useState('FRIDGE');
+  const [zone, setZone] = useState<Item['zone']>('FRIDGE');
   const [quantity, setQuantity] = useState(1);
   const [isShared, setShared] = useState(false);
   const [error, setError] = useState('');
@@ -128,7 +126,7 @@ export function AddItem({
         <div className="grid grid-cols-2 gap-3">
           <label className="grid gap-2 font-medium">
             보관 위치
-            <Select value={zone} onChange={(event) => setZone(event.target.value)}>
+            <Select value={zone} onChange={(event) => setZone(event.target.value as Item['zone'])}>
               <option value="FRIDGE">냉장</option>
               <option value="FREEZER">냉동</option>
             </Select>

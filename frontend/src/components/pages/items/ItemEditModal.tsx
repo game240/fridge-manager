@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { api, Item } from '../../../api';
+import { api, Item } from '@/api';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
 import { DateField } from './DateField';
 import { SharedItemSwitch } from './SharedItemSwitch';
-import { useBodyScrollLock } from './useBodyScrollLock';
 import { useModalBehavior } from './useModalBehavior';
 
 export function ItemEditModal({
@@ -19,7 +18,6 @@ export function ItemEditModal({
   onClose: () => void;
   onSaved: (item: Item) => void;
 }) {
-  useBodyScrollLock();
   const modalRef = useRef<HTMLElement>(null);
   useModalBehavior(modalRef, onClose);
   const [name, setName] = useState(item.name);
