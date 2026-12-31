@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   History as HistoryIcon,
   LogOut,
@@ -9,7 +8,7 @@ import {
   Refrigerator,
   Snowflake,
 } from 'lucide-react';
-import { api, ExpiryItemState, Item } from '@/api';
+import { ExpiryItemState, Item } from '@/api';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../atoms/Tooltip';
 import { cn } from '@/utils/cn';
 import { AddItem } from './AddItemModal';
@@ -22,6 +21,7 @@ import { latestRequestPerRequester, RequestErrorState } from './dashboardHelpers
 import { HistoryCard, StoredItemCard } from './ItemCards';
 import { useDashboardModalState } from './useDashboardModalState';
 import { useDashboardQueries } from './useDashboardQueries';
+import { useDashboardActions } from './useDashboardActions';
 
 export function DashboardPage({
   current,
@@ -61,7 +61,6 @@ export function DashboardPage({
   } = modalState;
   const [actionSaving, setActionSaving] = useState(false);
   const [deleteSaving, setDeleteSaving] = useState(false);
-  const queryClient = useQueryClient();
   const {
     noticeQuery,
     consumptionRequestsQuery,
@@ -86,44 +85,10 @@ export function DashboardPage({
     view,
     pageSize: PAGE_SIZE,
   });
-  const itemActionMutation = useMutation({
-    mutationFn: async ({ item, quantity }: { item: Item; quantity: number }) => {
-      if (expiryState(item.expiryDate) === 'overdue') {
-        return api.discardItem(item.id, current.userId, quantity);
-      }
-      const request = consumptionRequests.find(
-        (candidate) => candidate.item.id === item.id && candidate.requester.id === current.userId,
-      );
-      if (item.userId !== current.userId && request?.status !== 'APPROVED') {
-        return api.requestConsumption(item.id, current.userId, quantity);
-      }
-      return api.consumeItem(item.id, current.userId, quantity);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['stored-items'] });
-      void queryClient.invalidateQueries({ queryKey: ['item-history'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard-notice'] });
-      void queryClient.invalidateQueries({ queryKey: ['consumption-requests'] });
-      void queryClient.invalidateQueries({ queryKey: ['expiry-items'] });
-    },
-  });
-  const deleteMutation = useMutation({
-    mutationFn: (item: Item) => api.deleteItem(item.id, current.userId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['stored-items'] });
-      void queryClient.invalidateQueries({ queryKey: ['item-history'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard-notice'] });
-      void queryClient.invalidateQueries({ queryKey: ['expiry-items'] });
-    },
-  });
-  const reviewMutation = useMutation({
-    mutationFn: ({ requestId, approved }: { requestId: number; approved: boolean }) =>
-      api.reviewConsumptionRequest(requestId, current.userId, approved),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['consumption-requests'] });
-      void queryClient.invalidateQueries({ queryKey: ['stored-items'] });
-    },
-  });
+  const { itemActionMutation, deleteMutation, reviewMutation } = useDashboardActions(
+    current.userId,
+    consumptionRequests,
+  );
   const actionModalRef = useRef<HTMLElement>(null);
   const deleteModalRef = useRef<HTMLElement>(null);
   const itemsEndRef = useRef<HTMLDivElement>(null);

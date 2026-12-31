@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { Camera, LoaderCircle } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { parseExpiryWithLlm, shouldUseLlm } from './llmExpiryParser';
@@ -20,6 +21,7 @@ export function ExpiryOcrCapture({ onDateDetected }: ExpiryOcrCaptureProps) {
   const [status, setStatus] = useState<OcrStatus>('idle');
   const [error, setError] = useState('');
   const [candidates, setCandidates] = useState<ExpiryDateCandidate[]>([]);
+  const expiryLlmMutation = useMutation({ mutationFn: parseExpiryWithLlm });
 
   async function recognize(file: File) {
     setError('');
@@ -32,7 +34,7 @@ export function ExpiryOcrCapture({ onDateDetected }: ExpiryOcrCaptureProps) {
       if (shouldUseLlm(result)) {
         setStatus('parsing');
         try {
-          const llmCandidate = await parseExpiryWithLlm(result);
+          const llmCandidate = await expiryLlmMutation.mutateAsync(result);
           if (llmCandidate) candidates = [llmCandidate];
         } catch {
           // Keep the rule-based candidates when the optional LLM parser is unavailable.
