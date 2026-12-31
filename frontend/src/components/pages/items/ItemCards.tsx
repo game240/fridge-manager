@@ -19,12 +19,7 @@ export function StoredItemCard({
 }) {
   const state = expiryState(item.expiryDate);
   const owned = item.userId === currentUserId;
-  if (!owned && request?.status === 'PENDING')
-    return (
-      <span className="shrink-0 whitespace-nowrap rounded-[9px] border border-[#dce5e0] bg-[#f7fbf8] px-[9px] py-2 text-[13px] font-semibold text-[#71847a]">
-        승인 대기 중
-      </span>
-    );
+  const pending = !owned && request?.status === 'PENDING';
   return (
     <article
       className="flex cursor-pointer items-center justify-between gap-2.5 rounded-2xl border border-[#e3ebe6] bg-white p-[15px] shadow-[0_3px_12px_#173e3505]"
@@ -55,23 +50,29 @@ export function StoredItemCard({
           </div>
         </div>
       </div>
-      <button
-        className={cn(
-          'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[14px] font-medium text-[#4b8975]',
-          state === 'overdue' && 'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]',
-        )}
-        onClick={(event) => {
-          event.stopPropagation();
-          onOpenAction(item);
-        }}
-      >
-        <Check size={16} />{' '}
-        {state === 'overdue'
-          ? '버렸어요'
-          : owned || request?.status === 'APPROVED'
-            ? '먹었어요'
-            : '제가 먹을래요'}
-      </button>
+      {pending ? (
+        <span className="shrink-0 whitespace-nowrap rounded-[9px] border border-[#dce5e0] bg-[#f7fbf8] px-[9px] py-2 text-[13px] font-semibold text-[#71847a]">
+          승인 대기 중
+        </span>
+      ) : (
+        <button
+          className={cn(
+            'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border border-[#dce9e2] bg-[#f7fbf8] px-[9px] py-2 text-[14px] font-medium text-[#4b8975]',
+            state === 'overdue' && 'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]',
+          )}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenAction(item);
+          }}
+        >
+          <Check size={16} />{' '}
+          {state === 'overdue'
+            ? '버렸어요'
+            : owned || request?.status === 'APPROVED'
+              ? '먹었어요'
+              : '제가 먹을래요'}
+        </button>
+      )}
     </article>
   );
 }
