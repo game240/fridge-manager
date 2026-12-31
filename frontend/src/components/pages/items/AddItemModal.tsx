@@ -7,7 +7,6 @@ import { Select } from '../../atoms/Select';
 import { DateField } from './DateField';
 import { dateAfter } from './itemDisplay';
 import { SharedItemSwitch } from './SharedItemSwitch';
-import { useBodyScrollLock } from './useBodyScrollLock';
 import { useModalBehavior } from './useModalBehavior';
 import { ExpiryOcrCapture } from './ocr/ExpiryOcrCapture';
 
@@ -22,7 +21,6 @@ export function AddItem({
   onClose: () => void;
   onAdded: () => void;
 }) {
-  useBodyScrollLock();
   const modalRef = useRef<HTMLElement>(null);
   useModalBehavior(modalRef, onClose);
   const [name, setName] = useState('');

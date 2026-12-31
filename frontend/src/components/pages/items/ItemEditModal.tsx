@@ -5,7 +5,6 @@ import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
 import { DateField } from './DateField';
 import { SharedItemSwitch } from './SharedItemSwitch';
-import { useBodyScrollLock } from './useBodyScrollLock';
 import { useModalBehavior } from './useModalBehavior';
 
 export function ItemEditModal({
@@ -19,7 +18,6 @@ export function ItemEditModal({
   onClose: () => void;
   onSaved: (item: Item) => void;
 }) {
-  useBodyScrollLock();
   const modalRef = useRef<HTMLElement>(null);
   useModalBehavior(modalRef, onClose);
   const [name, setName] = useState(item.name);
