@@ -20,6 +20,7 @@ import { expiryState, zoneLabels } from './itemDisplay';
 import { useModalBehavior } from './useModalBehavior';
 import { latestRequestPerRequester, RequestErrorState } from './dashboardHelpers';
 import { HistoryCard, StoredItemCard } from './ItemCards';
+import { useDashboardModalState } from './useDashboardModalState';
 
 export function DashboardPage({
   current,
@@ -33,17 +34,31 @@ export function DashboardPage({
   const [view, setView] = useState<View>('stored');
   const [zone, setZone] = useState<keyof typeof zoneLabels>('ALL');
   const [mine, setMine] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [actionItem, setActionItem] = useState<Item | null>(null);
-  const [detailItem, setDetailItem] = useState<Item | null>(null);
-  const [deleteItem, setDeleteItem] = useState<Item | null>(null);
-  const [editingItem, setEditingItem] = useState<Item | null>(null);
-  const [expiryStateFilter, setExpiryStateFilter] = useState<ExpiryItemState>('overdue');
-  const [expiryRefreshKey, setExpiryRefreshKey] = useState(0);
-  const [actionQuantity, setActionQuantity] = useState(1);
-  const [actionError, setActionError] = useState('');
+  const modalState = useDashboardModalState();
+  const {
+    adding,
+    setAdding,
+    actionItem,
+    setActionItem,
+    detailItem,
+    setDetailItem,
+    deleteItem,
+    setDeleteItem,
+    editingItem,
+    setEditingItem,
+    expiryStateFilter,
+    expiryRefreshKey,
+    setExpiryRefreshKey,
+    actionQuantity,
+    setActionQuantity,
+    actionError,
+    setActionError,
+    deleteError,
+    setDeleteError,
+    openAction,
+    openExpiry,
+  } = modalState;
   const [actionSaving, setActionSaving] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
   const [deleteSaving, setDeleteSaving] = useState(false);
   const noticeQuery = useQuery({
     queryKey: ['dashboard-notice'],
@@ -183,19 +198,13 @@ export function DashboardPage({
   ]);
   const overdueCount = noticeQuery.data?.overdue ?? 0;
   const expiringCount = noticeQuery.data?.expiring ?? 0;
-  function openAction(item: Item) {
-    setActionItem(item);
-    setActionQuantity(1);
-    setActionError('');
-    setActionSaving(false);
-  }
   function requestFor(item: Item) {
     return latestConsumptionRequests.find(
       (request) => request.item.id === item.id && request.requester.id === current.userId,
     );
   }
-  function openExpiry(state: ExpiryItemState) {
-    setExpiryStateFilter(state);
+  function openExpiryView(state: ExpiryItemState) {
+    openExpiry(state);
     setView('expiry');
   }
   async function confirmAction() {
@@ -241,7 +250,7 @@ export function DashboardPage({
       <button
         type="button"
         className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl bg-[#fff0ef] p-[15px] text-left text-[#7c3431] transition-colors hover:bg-[#ffe7e5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c44545] focus-visible:ring-offset-2"
-        onClick={() => openExpiry('overdue')}
+        onClick={() => openExpiryView('overdue')}
         aria-label={`기한이 지난 음식 ${overdueCount}개 확인하기`}
       >
         <div className="grid h-[31px] w-[31px] shrink-0 place-items-center rounded-[10px] bg-[#f1bc4d] font-extrabold text-white">
@@ -261,7 +270,7 @@ export function DashboardPage({
       <button
         type="button"
         className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl bg-[#fff7df] p-[15px] text-left text-[#675022] transition-colors hover:bg-[#fff0c2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c48a25] focus-visible:ring-offset-2"
-        onClick={() => openExpiry('expiring')}
+        onClick={() => openExpiryView('expiring')}
         aria-label={`곧 만료되는 음식 ${expiringCount}개 확인하기`}
       >
         <div className="grid h-[31px] w-[31px] shrink-0 place-items-center rounded-[10px] bg-[#f1bc4d] font-extrabold text-white">
