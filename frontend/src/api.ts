@@ -46,22 +46,24 @@ export const api = {
   verify: (code: string) =>
     request<{ valid: boolean }>('/auth/verify', { method: 'POST', body: JSON.stringify({ code }) }),
   users: (accessCode?: string) => request<User[]>('/users', {}, accessCode),
-  items: (params: string) => request<ItemPage>(`/items${params}`),
+  items: (params: string, signal?: AbortSignal) => request<ItemPage>(`/items${params}`, { signal }),
   expiryItems: (
     state: ExpiryItemState,
     zone?: string,
     mineUserId?: number,
     page = 1,
     limit = 20,
+    signal?: AbortSignal,
   ) => {
     const query = new URLSearchParams({ state, page: String(page), limit: String(limit) });
     if (zone && zone !== 'ALL') query.set('zone', zone);
     if (mineUserId) query.set('mineUserId', String(mineUserId));
-    return request<ExpiryItemsResponse>(`/items/expiry?${query}`);
+    return request<ExpiryItemsResponse>(`/items/expiry?${query}`, { signal });
   },
-  history: (params = '') => request<HistoryPage>(`/items/history${params}`),
-  consumptionRequests: (userId: number) =>
-    request<ConsumptionRequest[]>(`/items/consumption-requests?userId=${userId}`),
+  history: (params = '', signal?: AbortSignal) =>
+    request<HistoryPage>(`/items/history${params}`, { signal }),
+  consumptionRequests: (userId: number, signal?: AbortSignal) =>
+    request<ConsumptionRequest[]>(`/items/consumption-requests?userId=${userId}`, { signal }),
   requestConsumption: (id: number, userId: number, quantity: number) =>
     request<ConsumptionRequest>(`/items/${id}/consumption-requests`, {
       method: 'POST',

@@ -97,41 +97,42 @@ export function DashboardPage({
     () => latestRequestPerRequester(consumptionRequests),
     [consumptionRequests],
   );
-  async function loadNotice() {
+  async function loadNotice(signal?: AbortSignal) {
     try {
       const [overdue, expiring] = await Promise.all([
-        api.expiryItems('overdue', undefined, undefined, 1, 1),
-        api.expiryItems('expiring', undefined, undefined, 1, 1),
+        api.expiryItems('overdue', undefined, undefined, 1, 1, signal),
+        api.expiryItems('expiring', undefined, undefined, 1, 1, signal),
       ]);
       setNoticeCounts({ overdue: overdue.count, expiring: expiring.count });
     } catch {
       setNoticeCounts({ overdue: 0, expiring: 0 });
     }
   }
-  async function loadConsumptionRequests() {
+  async function loadConsumptionRequests(signal?: AbortSignal) {
     try {
-      setConsumptionRequests(await api.consumptionRequests(current.userId));
+      setConsumptionRequests(await api.consumptionRequests(current.userId, signal));
     } catch {
       setConsumptionRequests([]);
     }
   }
-  async function load() {
+  async function load(signal?: AbortSignal) {
     setLoading(true);
     setLoadError('');
     setItemsTotal(0);
-    void loadNotice();
-    void loadConsumptionRequests();
+    void loadNotice(signal);
+    void loadConsumptionRequests(signal);
     const query = new URLSearchParams();
     if (zone !== 'ALL') query.set('zone', zone);
     if (mine) query.set('mineUserId', String(current.userId));
     query.set('page', '1');
     query.set('limit', String(PAGE_SIZE));
     try {
-      const result = await api.items(`?${query}`);
+      const result = await api.items(`?${query}`, signal);
       setItems(result.items);
       setItemsTotal(result.total);
       setItemsHasMore(result.hasMore);
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setLoadError(err instanceof Error ? err.message : '보관 목록을 불러오지 못했습니다.');
       setItemsHasMore(false);
     } finally {
@@ -158,18 +159,21 @@ export function DashboardPage({
     }
   }
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [zone, mine]);
-  async function loadHistory() {
+  async function loadHistory(signal?: AbortSignal) {
     setHistoryLoading(true);
     setHistoryError('');
     const query = new URLSearchParams({ page: '1', limit: String(PAGE_SIZE) });
     if (mine) query.set('userId', String(current.userId));
     try {
-      const result = await api.history(`?${query}`);
+      const result = await api.history(`?${query}`, signal);
       setHistory(result.items);
       setHistoryHasMore(result.hasMore);
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setHistoryHasMore(false);
       setHistoryError(err instanceof Error ? err.message : '소비 기록을 불러오지 못했습니다.');
     } finally {
@@ -177,7 +181,10 @@ export function DashboardPage({
     }
   }
   useEffect(() => {
-    if (view === 'history') loadHistory();
+    if (view !== 'history') return;
+    const controller = new AbortController();
+    void loadHistory(controller.signal);
+    return () => controller.abort();
   }, [view, mine]);
   async function loadMoreHistory() {
     if (historyLoading || historyLoadingMore || !historyHasMore) return;
