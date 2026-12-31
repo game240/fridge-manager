@@ -9,7 +9,7 @@ import {
   Refrigerator,
   Snowflake,
 } from 'lucide-react';
-import { api, ConsumptionRequest, ExpiryItemState, Item } from '@/api';
+import { api, ExpiryItemState, Item } from '@/api';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../atoms/Tooltip';
 import { cn } from '@/utils/cn';
 import { AddItem } from './AddItemModal';
@@ -30,8 +30,6 @@ export function DashboardPage({
 }) {
   type View = 'stored' | 'history' | 'expiry';
   const PAGE_SIZE = 20;
-  const [noticeCounts, setNoticeCounts] = useState({ overdue: 0, expiring: 0 });
-  const [consumptionRequests, setConsumptionRequests] = useState<ConsumptionRequest[]>([]);
   const [view, setView] = useState<View>('stored');
   const [zone, setZone] = useState<keyof typeof zoneLabels>('ALL');
   const [mine, setMine] = useState(false);
@@ -61,6 +59,7 @@ export function DashboardPage({
     queryKey: ['consumption-requests', current.userId],
     queryFn: () => api.consumptionRequests(current.userId),
   });
+  const consumptionRequests = consumptionRequestsQuery.data ?? [];
   const storedItemsQuery = useInfiniteQuery({
     queryKey: ['stored-items', zone, mine ? current.userId : null],
     initialPageParam: 1,
@@ -105,14 +104,10 @@ export function DashboardPage({
     [consumptionRequests],
   );
   async function loadNotice(signal?: AbortSignal) {
-    const result = await noticeQuery.refetch({ cancelRefetch: true });
-    if (signal?.aborted) return;
-    setNoticeCounts(result.data ?? { overdue: 0, expiring: 0 });
+    if (!signal?.aborted) await noticeQuery.refetch({ cancelRefetch: true });
   }
   async function loadConsumptionRequests(signal?: AbortSignal) {
-    const result = await consumptionRequestsQuery.refetch({ cancelRefetch: true });
-    if (signal?.aborted) return;
-    setConsumptionRequests(result.data ?? []);
+    if (!signal?.aborted) await consumptionRequestsQuery.refetch({ cancelRefetch: true });
   }
   async function load(signal?: AbortSignal) {
     void loadNotice(signal);
@@ -165,8 +160,8 @@ export function DashboardPage({
     historyHasMore,
     historyLoadingMore,
   ]);
-  const overdueCount = noticeCounts.overdue;
-  const expiringCount = noticeCounts.expiring;
+  const overdueCount = noticeQuery.data?.overdue ?? 0;
+  const expiringCount = noticeQuery.data?.expiring ?? 0;
   function openAction(item: Item) {
     setActionItem(item);
     setActionQuantity(1);
@@ -541,10 +536,8 @@ export function DashboardPage({
           consumptionRequests={consumptionRequests}
           onClose={() => setDetailItem(null)}
           onEdit={() => setEditingItem(detailItem)}
-          onRequestCancelled={(requestId) => {
-            setConsumptionRequests((requests) =>
-              requests.filter((request) => request.id !== requestId),
-            );
+          onRequestCancelled={(_requestId) => {
+            void consumptionRequestsQuery.refetch();
           }}
           canDelete={detailItem.userId === current.userId}
           onDelete={() => {
