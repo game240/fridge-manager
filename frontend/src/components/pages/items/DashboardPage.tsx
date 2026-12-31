@@ -9,7 +9,7 @@ import {
   Refrigerator,
   Snowflake,
 } from 'lucide-react';
-import { api, ConsumptionRequest, ExpiryItemState, Item, ItemHistory } from '@/api';
+import { api, ConsumptionRequest, ExpiryItemState, Item } from '@/api';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../atoms/Tooltip';
 import { cn } from '@/utils/cn';
 import { AddItem } from './AddItemModal';
@@ -31,9 +31,6 @@ export function DashboardPage({
   type View = 'stored' | 'history' | 'expiry';
   const PAGE_SIZE = 20;
   const [noticeCounts, setNoticeCounts] = useState({ overdue: 0, expiring: 0 });
-  const [history, setHistory] = useState<ItemHistory[]>([]);
-  const [historyHasMore, setHistoryHasMore] = useState(false);
-  const [historyLoadingMore, setHistoryLoadingMore] = useState(false);
   const [consumptionRequests, setConsumptionRequests] = useState<ConsumptionRequest[]>([]);
   const [view, setView] = useState<View>('stored');
   const [zone, setZone] = useState<keyof typeof zoneLabels>('ALL');
@@ -43,8 +40,6 @@ export function DashboardPage({
   const [detailItem, setDetailItem] = useState<Item | null>(null);
   const [deleteItem, setDeleteItem] = useState<Item | null>(null);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
-  const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyError, setHistoryError] = useState('');
   const [expiryStateFilter, setExpiryStateFilter] = useState<ExpiryItemState>('overdue');
   const [expiryRefreshKey, setExpiryRefreshKey] = useState(0);
   const [actionQuantity, setActionQuantity] = useState(1);
@@ -83,6 +78,22 @@ export function DashboardPage({
   const itemsLoadingMore = storedItemsQuery.isFetchingNextPage;
   const loading = storedItemsQuery.isLoading;
   const loadError = storedItemsQuery.error instanceof Error ? storedItemsQuery.error.message : '';
+  const historyQuery = useInfiniteQuery({
+    queryKey: ['item-history', mine ? current.userId : null],
+    initialPageParam: 1,
+    enabled: view === 'history',
+    queryFn: ({ pageParam, signal }) => {
+      const query = new URLSearchParams({ page: String(pageParam), limit: String(PAGE_SIZE) });
+      if (mine) query.set('userId', String(current.userId));
+      return api.history(`?${query}`, signal);
+    },
+    getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length + 1 : undefined),
+  });
+  const history = historyQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const historyHasMore = Boolean(historyQuery.hasNextPage);
+  const historyLoadingMore = historyQuery.isFetchingNextPage;
+  const historyLoading = historyQuery.isLoading;
+  const historyError = historyQuery.error instanceof Error ? historyQuery.error.message : '';
   const actionModalRef = useRef<HTMLElement>(null);
   const deleteModalRef = useRef<HTMLElement>(null);
   const itemsEndRef = useRef<HTMLDivElement>(null);
@@ -118,21 +129,8 @@ export function DashboardPage({
     return () => controller.abort();
   }, [zone, mine]);
   async function loadHistory(signal?: AbortSignal) {
-    setHistoryLoading(true);
-    setHistoryError('');
-    const query = new URLSearchParams({ page: '1', limit: String(PAGE_SIZE) });
-    if (mine) query.set('userId', String(current.userId));
-    try {
-      const result = await api.history(`?${query}`, signal);
-      setHistory(result.items);
-      setHistoryHasMore(result.hasMore);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-      setHistoryHasMore(false);
-      setHistoryError(err instanceof Error ? err.message : '소비 기록을 불러오지 못했습니다.');
-    } finally {
-      setHistoryLoading(false);
-    }
+    if (signal?.aborted) return;
+    await historyQuery.refetch();
   }
   useEffect(() => {
     if (view !== 'history') return;
@@ -141,22 +139,8 @@ export function DashboardPage({
     return () => controller.abort();
   }, [view, mine]);
   async function loadMoreHistory() {
-    if (historyLoading || historyLoadingMore || !historyHasMore) return;
-    setHistoryLoadingMore(true);
-    const query = new URLSearchParams({
-      page: String(Math.floor(history.length / PAGE_SIZE) + 1),
-      limit: String(PAGE_SIZE),
-    });
-    if (mine) query.set('userId', String(current.userId));
-    try {
-      const result = await api.history(`?${query}`);
-      setHistory((currentHistory) => [...currentHistory, ...result.items]);
-      setHistoryHasMore(result.hasMore);
-    } catch (err) {
-      setHistoryError(err instanceof Error ? err.message : '소비 기록을 더 불러오지 못했습니다.');
-    } finally {
-      setHistoryLoadingMore(false);
-    }
+    if (!historyQuery.hasNextPage || historyQuery.isFetchingNextPage) return;
+    await historyQuery.fetchNextPage();
   }
   useEffect(() => {
     const target =
