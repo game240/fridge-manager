@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   History as HistoryIcon,
   LogOut,
@@ -30,10 +30,6 @@ export function DashboardPage({
 }) {
   type View = 'stored' | 'history' | 'expiry';
   const PAGE_SIZE = 20;
-  const [items, setItems] = useState<Item[]>([]);
-  const [itemsHasMore, setItemsHasMore] = useState(false);
-  const [itemsTotal, setItemsTotal] = useState(0);
-  const [itemsLoadingMore, setItemsLoadingMore] = useState(false);
   const [noticeCounts, setNoticeCounts] = useState({ overdue: 0, expiring: 0 });
   const [history, setHistory] = useState<ItemHistory[]>([]);
   const [historyHasMore, setHistoryHasMore] = useState(false);
@@ -47,8 +43,6 @@ export function DashboardPage({
   const [detailItem, setDetailItem] = useState<Item | null>(null);
   const [deleteItem, setDeleteItem] = useState<Item | null>(null);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
   const [expiryStateFilter, setExpiryStateFilter] = useState<ExpiryItemState>('overdue');
@@ -72,6 +66,23 @@ export function DashboardPage({
     queryKey: ['consumption-requests', current.userId],
     queryFn: () => api.consumptionRequests(current.userId),
   });
+  const storedItemsQuery = useInfiniteQuery({
+    queryKey: ['stored-items', zone, mine ? current.userId : null],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) => {
+      const query = new URLSearchParams({ page: String(pageParam), limit: String(PAGE_SIZE) });
+      if (zone !== 'ALL') query.set('zone', zone);
+      if (mine) query.set('mineUserId', String(current.userId));
+      return api.items(`?${query}`, signal);
+    },
+    getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length + 1 : undefined),
+  });
+  const items = storedItemsQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const itemsTotal = storedItemsQuery.data?.pages[0]?.total ?? 0;
+  const itemsHasMore = Boolean(storedItemsQuery.hasNextPage);
+  const itemsLoadingMore = storedItemsQuery.isFetchingNextPage;
+  const loading = storedItemsQuery.isLoading;
+  const loadError = storedItemsQuery.error instanceof Error ? storedItemsQuery.error.message : '';
   const actionModalRef = useRef<HTMLElement>(null);
   const deleteModalRef = useRef<HTMLElement>(null);
   const itemsEndRef = useRef<HTMLDivElement>(null);
@@ -93,47 +104,13 @@ export function DashboardPage({
     setConsumptionRequests(result.data ?? []);
   }
   async function load(signal?: AbortSignal) {
-    setLoading(true);
-    setLoadError('');
-    setItemsTotal(0);
     void loadNotice(signal);
     void loadConsumptionRequests(signal);
-    const query = new URLSearchParams();
-    if (zone !== 'ALL') query.set('zone', zone);
-    if (mine) query.set('mineUserId', String(current.userId));
-    query.set('page', '1');
-    query.set('limit', String(PAGE_SIZE));
-    try {
-      const result = await api.items(`?${query}`, signal);
-      setItems(result.items);
-      setItemsTotal(result.total);
-      setItemsHasMore(result.hasMore);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-      setLoadError(err instanceof Error ? err.message : '보관 목록을 불러오지 못했습니다.');
-      setItemsHasMore(false);
-    } finally {
-      setLoading(false);
-    }
+    await storedItemsQuery.refetch();
   }
   async function loadMoreItems() {
-    if (loading || itemsLoadingMore || !itemsHasMore) return;
-    setItemsLoadingMore(true);
-    const query = new URLSearchParams({
-      page: String(Math.floor(items.length / PAGE_SIZE) + 1),
-      limit: String(PAGE_SIZE),
-    });
-    if (zone !== 'ALL') query.set('zone', zone);
-    if (mine) query.set('mineUserId', String(current.userId));
-    try {
-      const result = await api.items(`?${query}`);
-      setItems((currentItems) => [...currentItems, ...result.items]);
-      setItemsHasMore(result.hasMore);
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : '보관 목록을 더 불러오지 못했습니다.');
-    } finally {
-      setItemsLoadingMore(false);
-    }
+    if (!storedItemsQuery.hasNextPage || storedItemsQuery.isFetchingNextPage) return;
+    await storedItemsQuery.fetchNextPage();
   }
   useEffect(() => {
     const controller = new AbortController();
@@ -253,7 +230,7 @@ export function DashboardPage({
     setDeleteError('');
     try {
       await api.deleteItem(deleteItem.id, current.userId);
-      setItems((currentItems) => currentItems.filter((item) => item.id !== deleteItem.id));
+      await storedItemsQuery.refetch();
       setDeleteItem(null);
       setDetailItem(null);
     } catch (err) {
@@ -602,9 +579,7 @@ export function DashboardPage({
             setDetailItem(null);
           }}
           onSaved={(updated) => {
-            setItems((currentItems) =>
-              currentItems.map((item) => (item.id === updated.id ? updated : item)),
-            );
+            void storedItemsQuery.refetch();
             setExpiryRefreshKey((value) => value + 1);
             setEditingItem(null);
             setDetailItem(updated);
