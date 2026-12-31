@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Check,
   History as HistoryIcon,
   LogOut,
   Minus,
@@ -15,9 +14,8 @@ import { cn } from '@/utils/cn';
 import { AddItem } from './AddItemModal';
 import { ItemDetailModal } from './ItemDetailModal';
 import { ItemEditModal } from './ItemEditModal';
-import { ItemScopeBadge } from './ItemScopeBadge';
 import { ExpiryItemsPage } from './expiry/ExpiryItemsPage';
-import { dday, expiryState, formatDateTime, zoneLabels } from './itemDisplay';
+import { expiryState, zoneLabels } from './itemDisplay';
 import { useModalBehavior } from './useModalBehavior';
 import { latestRequestPerRequester, RequestErrorState } from './dashboardHelpers';
 import { HistoryCard, StoredItemCard } from './ItemCards';
