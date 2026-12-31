@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   History as HistoryIcon,
   LogOut,
@@ -21,6 +21,7 @@ import { useModalBehavior } from './useModalBehavior';
 import { latestRequestPerRequester, RequestErrorState } from './dashboardHelpers';
 import { HistoryCard, StoredItemCard } from './ItemCards';
 import { useDashboardModalState } from './useDashboardModalState';
+import { useDashboardQueries } from './useDashboardQueries';
 
 export function DashboardPage({
   current,
@@ -60,55 +61,31 @@ export function DashboardPage({
   } = modalState;
   const [actionSaving, setActionSaving] = useState(false);
   const [deleteSaving, setDeleteSaving] = useState(false);
-  const noticeQuery = useQuery({
-    queryKey: ['dashboard-notice'],
-    queryFn: async () => {
-      const [overdue, expiring] = await Promise.all([
-        api.expiryItems('overdue', undefined, undefined, 1, 1),
-        api.expiryItems('expiring', undefined, undefined, 1, 1),
-      ]);
-      return { overdue: overdue.count, expiring: expiring.count };
-    },
-  });
   const queryClient = useQueryClient();
-  const consumptionRequestsQuery = useQuery({
-    queryKey: ['consumption-requests', current.userId],
-    queryFn: () => api.consumptionRequests(current.userId),
+  const {
+    noticeQuery,
+    consumptionRequestsQuery,
+    storedItemsQuery,
+    historyQuery,
+    consumptionRequests,
+    items,
+    itemsTotal,
+    itemsHasMore,
+    itemsLoadingMore,
+    loading,
+    loadError,
+    history,
+    historyHasMore,
+    historyLoadingMore,
+    historyLoading,
+    historyError,
+  } = useDashboardQueries({
+    currentUserId: current.userId,
+    zone,
+    mine,
+    view,
+    pageSize: PAGE_SIZE,
   });
-  const consumptionRequests = consumptionRequestsQuery.data ?? [];
-  const storedItemsQuery = useInfiniteQuery({
-    queryKey: ['stored-items', zone, mine ? current.userId : null],
-    initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) => {
-      const query = new URLSearchParams({ page: String(pageParam), limit: String(PAGE_SIZE) });
-      if (zone !== 'ALL') query.set('zone', zone);
-      if (mine) query.set('mineUserId', String(current.userId));
-      return api.items(`?${query}`, signal);
-    },
-    getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length + 1 : undefined),
-  });
-  const items = storedItemsQuery.data?.pages.flatMap((page) => page.items) ?? [];
-  const itemsTotal = storedItemsQuery.data?.pages[0]?.total ?? 0;
-  const itemsHasMore = Boolean(storedItemsQuery.hasNextPage);
-  const itemsLoadingMore = storedItemsQuery.isFetchingNextPage;
-  const loading = storedItemsQuery.isLoading;
-  const loadError = storedItemsQuery.error instanceof Error ? storedItemsQuery.error.message : '';
-  const historyQuery = useInfiniteQuery({
-    queryKey: ['item-history', mine ? current.userId : null],
-    initialPageParam: 1,
-    enabled: view === 'history',
-    queryFn: ({ pageParam, signal }) => {
-      const query = new URLSearchParams({ page: String(pageParam), limit: String(PAGE_SIZE) });
-      if (mine) query.set('userId', String(current.userId));
-      return api.history(`?${query}`, signal);
-    },
-    getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length + 1 : undefined),
-  });
-  const history = historyQuery.data?.pages.flatMap((page) => page.items) ?? [];
-  const historyHasMore = Boolean(historyQuery.hasNextPage);
-  const historyLoadingMore = historyQuery.isFetchingNextPage;
-  const historyLoading = historyQuery.isLoading;
-  const historyError = historyQuery.error instanceof Error ? historyQuery.error.message : '';
   const itemActionMutation = useMutation({
     mutationFn: async ({ item, quantity }: { item: Item; quantity: number }) => {
       if (expiryState(item.expiryDate) === 'overdue') {
