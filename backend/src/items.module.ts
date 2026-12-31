@@ -47,7 +47,11 @@ class UpdateItemDto {
   @IsOptional() @IsBoolean() isShared?: boolean;
   @IsOptional() @IsIn(ZONES) zone?: string;
 }
-class ExpiryItemsQueryDto {
+class PaginationQueryDto {
+  @IsOptional() @Type(() => Number) @IsInt() @IsPositive() page = 1;
+  @IsOptional() @Type(() => Number) @IsInt() @IsPositive() limit = 20;
+}
+class ExpiryItemsQueryDto extends PaginationQueryDto {
   @IsIn(['overdue', 'expiring']) state!: 'overdue' | 'expiring';
   @IsOptional() @IsIn(ZONES) zone?: string;
   @IsOptional() @Type(() => Number) @IsInt() @IsPositive() mineUserId?: number;
@@ -66,14 +70,28 @@ class ItemsController {
         ? { lt: today }
         : { gte: today, lt: addDays(today, 3) };
 
-    const items = await this.prisma.fridgeItem.findMany({
-      where,
-      include: { user: true },
-      orderBy: [{ expiryDate: 'asc' }, { createdAt: 'asc' }],
-    });
-    return { state: query.state, count: items.length, items };
+    const page = Math.max(query.page || 1, 1);
+    const limit = Math.min(Math.max(query.limit || 20, 1), 50);
+    const [count, items] = await this.prisma.$transaction([
+      this.prisma.fridgeItem.count({ where }),
+      this.prisma.fridgeItem.findMany({
+        where,
+        include: { user: true },
+        orderBy: [{ expiryDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+    ]);
+    return { state: query.state, count, items, hasMore: page * limit < count };
   }
-  @Get() list(@Query('zone') zone?: string, @Query('mineUserId') mineUserId?: string, @Query('expiringDays') expiringDays?: string, @Query('status') status = 'STORED') {
+  @Get()
+  async list(
+    @Query('zone') zone?: string,
+    @Query('mineUserId') mineUserId?: string,
+    @Query('expiringDays') expiringDays?: string,
+    @Query('status') status = 'STORED',
+    @Query() pagination: PaginationQueryDto = new PaginationQueryDto(),
+  ) {
     const where: Record<string, unknown> = { status };
     if (zone) where.zone = zone;
     if (mineUserId) where.userId = Number(mineUserId);
@@ -81,20 +99,45 @@ class ItemsController {
       const end = new Date(Date.now() + Number(expiringDays) * 86400000);
       where.expiryDate = { lte: end };
     }
-    return this.prisma.fridgeItem.findMany({ where, include: { user: true }, orderBy: [{ expiryDate: 'asc' }, { createdAt: 'asc' }] });
+    const page = Math.max(pagination.page || 1, 1);
+    const limit = Math.min(Math.max(pagination.limit || 20, 1), 50);
+    const [total, items] = await this.prisma.$transaction([
+      this.prisma.fridgeItem.count({ where }),
+      this.prisma.fridgeItem.findMany({
+        where,
+        include: { user: true },
+        orderBy: [{ expiryDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+    ]);
+    return { items, total, hasMore: page * limit < total };
   }
-  @Get('history') listHistory(@Query('userId') userId?: string, @Query('action') action?: string) {
+  @Get('history')
+  async listHistory(
+    @Query('userId') userId?: string,
+    @Query('action') action?: string,
+    @Query() pagination: PaginationQueryDto = new PaginationQueryDto(),
+  ) {
     if (action && !['CONSUMED', 'DISCARDED'].includes(action)) {
       throw new BadRequestException('Invalid history action');
     }
     const where: Record<string, unknown> = {};
     if (action) where.action = action;
     if (userId) where.userId = Number(userId);
-    return this.prisma.fridgeItemHistory.findMany({
-      where,
-      include: { user: true, item: { include: { user: true } } },
-      orderBy: { occurredAt: 'desc' },
-    });
+    const page = Math.max(pagination.page || 1, 1);
+    const limit = Math.min(Math.max(pagination.limit || 20, 1), 50);
+    const [total, entries] = await this.prisma.$transaction([
+      this.prisma.fridgeItemHistory.count({ where }),
+      this.prisma.fridgeItemHistory.findMany({
+        where,
+        include: { user: true, item: { include: { user: true } } },
+        orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+    ]);
+    return { items: entries, total, hasMore: page * limit < total };
   }
   @Get('consumption-requests')
   async listConsumptionRequests(@Query('userId') userId?: string) {

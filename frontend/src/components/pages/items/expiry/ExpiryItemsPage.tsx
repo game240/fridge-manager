@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 import { api, ConsumptionRequest, ExpiryItemState, Item } from '../../../../api';
 import { cn } from '../../../../utils/cn';
@@ -40,8 +40,12 @@ export function ExpiryItemsPage({
   onOpenAction,
 }: ExpiryItemsPageProps) {
   const [state, setState] = useState<ExpiryItemState>(initialState);
+  const PAGE_SIZE = 20;
   const [items, setItems] = useState<Item[]>([]);
   const [count, setCount] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
@@ -51,14 +55,16 @@ export function ExpiryItemsPage({
     setLoading(true);
     setError('');
     api
-      .expiryItems(state, zone, mine ? currentUserId : undefined)
+      .expiryItems(state, zone, mine ? currentUserId : undefined, 1, PAGE_SIZE)
       .then((result) => {
         if (cancelled) return;
         setItems(result.items);
         setCount(result.count);
+        setHasMore(result.hasMore);
       })
       .catch((err) => {
         if (cancelled) return;
+        setHasMore(false);
         setError(err instanceof Error ? err.message : '유통기한 목록을 불러오지 못했습니다.');
       })
       .finally(() => {
@@ -69,6 +75,38 @@ export function ExpiryItemsPage({
       cancelled = true;
     };
   }, [currentUserId, mine, refreshKey, retryKey, state, zone]);
+
+  async function loadMore() {
+    if (loading || loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const result = await api.expiryItems(
+        state,
+        zone,
+        mine ? currentUserId : undefined,
+        Math.floor(items.length / PAGE_SIZE) + 1,
+        PAGE_SIZE,
+      );
+      setItems((currentItems) => [...currentItems, ...result.items]);
+      setHasMore(result.hasMore);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '유통기한 목록을 더 불러오지 못했습니다.');
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+  useEffect(() => {
+    const target = endRef.current;
+    if (!target) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) void loadMore();
+      },
+      { rootMargin: '240px' },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore, items.length, loading, loadingMore]);
 
   const labels = stateLabels[state];
   return (
@@ -121,85 +159,93 @@ export function ExpiryItemsPage({
           {state === 'overdue' ? '기한이 지난 음식이 없어요.' : '곧 만료되는 음식이 없어요.'}
         </div>
       ) : (
-        <div className="mt-4 grid gap-[9px]">
-          {items.map((item) => (
-            <article
-              className="flex cursor-pointer items-center justify-between gap-2.5 rounded-2xl border border-[#e3ebe6] bg-white p-[15px] shadow-[0_3px_12px_#173e3505]"
-              key={item.id}
-              onClick={() => onOpenDetail(item)}
-            >
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <span
-                  className={cn(
-                    'grid h-[43px] w-[43px] shrink-0 place-items-center rounded-[13px] text-[11px] font-extrabold',
-                    state === 'overdue'
-                      ? 'bg-[#ffe7e5] text-[#c44545]'
-                      : 'bg-[#fff0e7] text-[#d56a40]',
-                  )}
-                >
-                  {dday(item.expiryDate)}
-                </span>
-                <div className="min-w-0">
-                  <h3 className="break-words">
-                    {item.name} <small className="font-medium">× {item.quantity}개 남음</small>
-                  </h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-[5px] text-[11px] font-medium text-[#586a61]">
-                    <span
-                      className="h-[7px] w-[7px] rounded-full"
-                      style={{ backgroundColor: item.user.colorCode }}
-                    />
-                    {item.user.name}
-                    <ItemScopeBadge isShared={item.isShared} />
+        <>
+          <div className="mt-4 grid gap-[9px]">
+            {items.map((item) => (
+              <article
+                className="flex cursor-pointer items-center justify-between gap-2.5 rounded-2xl border border-[#e3ebe6] bg-white p-[15px] shadow-[0_3px_12px_#173e3505]"
+                key={item.id}
+                onClick={() => onOpenDetail(item)}
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span
+                    className={cn(
+                      'grid h-[43px] w-[43px] shrink-0 place-items-center rounded-[13px] text-[11px] font-extrabold',
+                      state === 'overdue'
+                        ? 'bg-[#ffe7e5] text-[#c44545]'
+                        : 'bg-[#fff0e7] text-[#d56a40]',
+                    )}
+                  >
+                    {dday(item.expiryDate)}
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="break-words">
+                      {item.name} <small className="font-medium">× {item.quantity}개 남음</small>
+                    </h3>
+                    <div className="mt-1 flex flex-wrap items-center gap-[5px] text-[11px] font-medium text-[#586a61]">
+                      <span
+                        className="h-[7px] w-[7px] rounded-full"
+                        style={{ backgroundColor: item.user.colorCode }}
+                      />
+                      {item.user.name}
+                      <ItemScopeBadge isShared={item.isShared} />
+                    </div>
                   </div>
                 </div>
-              </div>
-              <button
-                className={cn(
-                  'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border px-[9px] py-2 text-[14px] font-medium',
-                  state === 'overdue'
-                    ? 'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]'
-                    : 'border-[#dce9e2] bg-[#f7fbf8] text-[#4b8975]',
-                  consumptionRequests.some(
+                <button
+                  className={cn(
+                    'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] border px-[9px] py-2 text-[14px] font-medium',
+                    state === 'overdue'
+                      ? 'border-[#f0c1bd] bg-[#fff4f2] text-[#c44545]'
+                      : 'border-[#dce9e2] bg-[#f7fbf8] text-[#4b8975]',
+                    consumptionRequests.some(
+                      (request) =>
+                        request.item.id === item.id &&
+                        request.requester.id === currentUserId &&
+                        request.status === 'PENDING',
+                    ) && 'cursor-not-allowed opacity-60',
+                  )}
+                  disabled={consumptionRequests.some(
                     (request) =>
                       request.item.id === item.id &&
                       request.requester.id === currentUserId &&
                       request.status === 'PENDING',
-                  ) && 'cursor-not-allowed opacity-60',
-                )}
-                disabled={consumptionRequests.some(
-                  (request) =>
-                    request.item.id === item.id &&
-                    request.requester.id === currentUserId &&
-                    request.status === 'PENDING',
-                )}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onOpenAction(item);
-                }}
-              >
-                <Check size={16} />{' '}
-                {state === 'overdue'
-                  ? '버렸어요'
-                  : item.userId === currentUserId ||
-                      consumptionRequests.some(
-                        (request) =>
-                          request.item.id === item.id &&
-                          request.requester.id === currentUserId &&
-                          request.status === 'APPROVED',
-                      )
-                    ? '먹었어요'
-                    : consumptionRequests.some(
+                  )}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onOpenAction(item);
+                  }}
+                >
+                  <Check size={16} />{' '}
+                  {state === 'overdue'
+                    ? '버렸어요'
+                    : item.userId === currentUserId ||
+                        consumptionRequests.some(
                           (request) =>
                             request.item.id === item.id &&
                             request.requester.id === currentUserId &&
-                            request.status === 'PENDING',
+                            request.status === 'APPROVED',
                         )
-                      ? '승인 대기 중'
-                      : '제가 먹을래요'}
-              </button>
-            </article>
-          ))}
-        </div>
+                      ? '먹었어요'
+                      : consumptionRequests.some(
+                            (request) =>
+                              request.item.id === item.id &&
+                              request.requester.id === currentUserId &&
+                              request.status === 'PENDING',
+                          )
+                        ? '승인 대기 중'
+                        : '제가 먹을래요'}
+                </button>
+              </article>
+            ))}
+          </div>
+          <div ref={endRef} className="h-1" aria-hidden="true" />
+          {loadingMore && (
+            <p className="m-0 py-4 text-center text-[12px] font-medium text-[#586a61]">
+              더 불러오는 중...
+            </p>
+          )}
+        </>
       )}
     </section>
   );

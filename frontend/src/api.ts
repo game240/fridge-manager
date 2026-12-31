@@ -32,10 +32,13 @@ export type ConsumptionRequest = {
   item: Item;
 };
 export type ExpiryItemState = 'overdue' | 'expiring';
+export type ItemPage = { items: Item[]; total: number; hasMore: boolean };
+export type HistoryPage = { items: ItemHistory[]; total: number; hasMore: boolean };
 export type ExpiryItemsResponse = {
   state: ExpiryItemState;
   count: number;
   items: Item[];
+  hasMore: boolean;
 };
 export type OcrLinePayload = {
   text: string;
@@ -103,14 +106,20 @@ export const api = {
   verify: (code: string) =>
     request<{ valid: boolean }>('/auth/verify', { method: 'POST', body: JSON.stringify({ code }) }),
   users: (accessCode?: string) => request<User[]>('/users', {}, accessCode),
-  items: (params: string) => request<Item[]>(`/items${params}`),
-  expiryItems: (state: ExpiryItemState, zone?: string, mineUserId?: number) => {
-    const query = new URLSearchParams({ state });
+  items: (params: string) => request<ItemPage>(`/items${params}`),
+  expiryItems: (
+    state: ExpiryItemState,
+    zone?: string,
+    mineUserId?: number,
+    page = 1,
+    limit = 20,
+  ) => {
+    const query = new URLSearchParams({ state, page: String(page), limit: String(limit) });
     if (zone && zone !== 'ALL') query.set('zone', zone);
     if (mineUserId) query.set('mineUserId', String(mineUserId));
     return request<ExpiryItemsResponse>(`/items/expiry?${query}`);
   },
-  history: (params = '') => request<ItemHistory[]>(`/items/history${params}`),
+  history: (params = '') => request<HistoryPage>(`/items/history${params}`),
   consumptionRequests: (userId: number) =>
     request<ConsumptionRequest[]>(`/items/consumption-requests?userId=${userId}`),
   requestConsumption: (id: number, userId: number, quantity: number) =>
