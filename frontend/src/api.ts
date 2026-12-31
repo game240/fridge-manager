@@ -1,3 +1,5 @@
+import { session } from './session';
+
 const API_BASE = import.meta.env.VITE_API_BASE ?? '/api';
 export type User = { id: number; name: string; colorCode: string };
 export type Item = {
@@ -61,22 +63,7 @@ export type UpdateItemPayload = { userId: number } & Partial<
     name?: string;
     expiryDate?: string;
   };
-export const session = {
-  get: () => {
-    try {
-      return JSON.parse(localStorage.getItem('fridge-session') ?? 'null') as {
-        accessCode: string;
-        userId: number;
-        userName: string;
-      } | null;
-    } catch {
-      return null;
-    }
-  },
-  set: (value: { accessCode: string; userId: number; userName: string }) =>
-    localStorage.setItem('fridge-session', JSON.stringify(value)),
-  clear: () => localStorage.removeItem('fridge-session'),
-};
+export { session } from './session';
 async function request<T>(
   path: string,
   options: RequestInit = {},
