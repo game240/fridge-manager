@@ -16,6 +16,16 @@ import type {
 export type * from './api/types';
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? '/api';
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
 export { session } from './session';
 async function request<T>(
   path: string,
@@ -34,12 +44,12 @@ async function request<T>(
   });
   if (response.status === 401) {
     session.clear();
-    throw new Error('입장 코드가 만료되었거나 올바르지 않습니다. 다시 입장해 주세요.');
+    throw new ApiError('입장 코드가 만료되었거나 올바르지 않습니다. 다시 입장해 주세요.', 401);
   }
-  if (!response.ok)
-    throw new Error(
-      (await response.json().catch(() => null))?.message ?? '요청을 처리하지 못했습니다.',
-    );
+  if (!response.ok) {
+    const details = await response.json().catch(() => null);
+    throw new ApiError(details?.message ?? '요청을 처리하지 못했습니다.', response.status, details);
+  }
   return response.json();
 }
 export const api = {
