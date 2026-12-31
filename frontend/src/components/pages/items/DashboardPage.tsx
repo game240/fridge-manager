@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   History as HistoryIcon,
   LogOut,
@@ -57,6 +58,20 @@ export function DashboardPage({
   const [actionSaving, setActionSaving] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [deleteSaving, setDeleteSaving] = useState(false);
+  const noticeQuery = useQuery({
+    queryKey: ['dashboard-notice'],
+    queryFn: async () => {
+      const [overdue, expiring] = await Promise.all([
+        api.expiryItems('overdue', undefined, undefined, 1, 1),
+        api.expiryItems('expiring', undefined, undefined, 1, 1),
+      ]);
+      return { overdue: overdue.count, expiring: expiring.count };
+    },
+  });
+  const consumptionRequestsQuery = useQuery({
+    queryKey: ['consumption-requests', current.userId],
+    queryFn: () => api.consumptionRequests(current.userId),
+  });
   const actionModalRef = useRef<HTMLElement>(null);
   const deleteModalRef = useRef<HTMLElement>(null);
   const itemsEndRef = useRef<HTMLDivElement>(null);
@@ -68,22 +83,14 @@ export function DashboardPage({
     [consumptionRequests],
   );
   async function loadNotice(signal?: AbortSignal) {
-    try {
-      const [overdue, expiring] = await Promise.all([
-        api.expiryItems('overdue', undefined, undefined, 1, 1, signal),
-        api.expiryItems('expiring', undefined, undefined, 1, 1, signal),
-      ]);
-      setNoticeCounts({ overdue: overdue.count, expiring: expiring.count });
-    } catch {
-      setNoticeCounts({ overdue: 0, expiring: 0 });
-    }
+    const result = await noticeQuery.refetch({ cancelRefetch: true });
+    if (signal?.aborted) return;
+    setNoticeCounts(result.data ?? { overdue: 0, expiring: 0 });
   }
   async function loadConsumptionRequests(signal?: AbortSignal) {
-    try {
-      setConsumptionRequests(await api.consumptionRequests(current.userId, signal));
-    } catch {
-      setConsumptionRequests([]);
-    }
+    const result = await consumptionRequestsQuery.refetch({ cancelRefetch: true });
+    if (signal?.aborted) return;
+    setConsumptionRequests(result.data ?? []);
   }
   async function load(signal?: AbortSignal) {
     setLoading(true);
