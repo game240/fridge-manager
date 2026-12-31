@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
 import { api, ConsumptionRequest, ExpiryItemState, Item } from '@/api';
 import { cn } from '@/utils/cn';
@@ -46,38 +47,20 @@ export function ExpiryItemsPage({
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [retryKey, setRetryKey] = useState(0);
+  const expiryQuery = useQuery({
+    queryKey: ['expiry-items', state, zone, mine ? currentUserId : null, refreshKey],
+    queryFn: () => api.expiryItems(state, zone, mine ? currentUserId : undefined, 1, PAGE_SIZE),
+  });
 
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError('');
-    api
-      .expiryItems(state, zone, mine ? currentUserId : undefined, 1, PAGE_SIZE)
-      .then((result) => {
-        if (cancelled) return;
-        setItems(result.items);
-        setCount(result.count);
-        setHasMore(result.hasMore);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setHasMore(false);
-        setError(err instanceof Error ? err.message : '유통기한 목록을 불러오지 못했습니다.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [currentUserId, mine, refreshKey, retryKey, state, zone]);
+    if (!expiryQuery.data) return;
+    setItems(expiryQuery.data.items);
+    setCount(expiryQuery.data.count);
+    setHasMore(expiryQuery.data.hasMore);
+  }, [expiryQuery.data]);
 
   async function loadMore() {
-    if (loading || loadingMore || !hasMore) return;
+    if (expiryQuery.isLoading || loadingMore || !hasMore) return;
     setLoadingMore(true);
     try {
       const result = await api.expiryItems(
@@ -89,8 +72,8 @@ export function ExpiryItemsPage({
       );
       setItems((currentItems) => [...currentItems, ...result.items]);
       setHasMore(result.hasMore);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '유통기한 목록을 더 불러오지 못했습니다.');
+    } catch {
+      await expiryQuery.refetch();
     } finally {
       setLoadingMore(false);
     }
@@ -106,7 +89,7 @@ export function ExpiryItemsPage({
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasMore, items.length, loading, loadingMore]);
+  }, [hasMore, items.length, expiryQuery.isLoading, loadingMore]);
 
   const labels = stateLabels[state];
   return (
@@ -140,16 +123,20 @@ export function ExpiryItemsPage({
           </button>
         ))}
       </div>
-      {loading ? (
+      {expiryQuery.isLoading ? (
         <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] font-medium text-[#586a61]">
           유통기한 목록을 확인하는 중...
         </div>
-      ) : error ? (
+      ) : expiryQuery.error ? (
         <div className="grid justify-items-center gap-3 px-5 py-12 text-center" role="alert">
-          <p className="m-0 text-[13px] text-[#c44545]">{error}</p>
+          <p className="m-0 text-[13px] text-[#c44545]">
+            {expiryQuery.error instanceof Error
+              ? expiryQuery.error.message
+              : '유통기한 목록을 불러오지 못했습니다.'}
+          </p>
           <button
             className="rounded-lg border border-[#dce5e0] bg-white px-3.5 py-2 text-[12px] font-bold text-[#36564b] transition-colors hover:bg-[#f7faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c9b7b] focus-visible:ring-offset-2"
-            onClick={() => setRetryKey((value) => value + 1)}
+            onClick={() => void expiryQuery.refetch()}
           >
             다시 시도
           </button>
