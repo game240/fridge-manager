@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Refrigerator } from 'lucide-react';
-import { api, User } from '../../../api';
+import { api, User } from '@/api';
 import { Button } from '../../atoms/Button';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';

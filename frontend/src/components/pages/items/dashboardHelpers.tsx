@@ -1,4 +1,4 @@
-import type { ConsumptionRequest } from '../../../api';
+import type { ConsumptionRequest } from '@/api';
 
 export function RequestErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
-import { api, type Item } from '../../../api';
-import { cn } from '../../../utils/cn';
+import { api, type Item } from '@/api';
+import { cn } from '@/utils/cn';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
 import { DateField } from './DateField';

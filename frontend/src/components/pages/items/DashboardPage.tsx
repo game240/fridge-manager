@@ -9,9 +9,9 @@ import {
   Refrigerator,
   Snowflake,
 } from 'lucide-react';
-import { api, ConsumptionRequest, ExpiryItemState, Item, ItemHistory } from '../../../api';
+import { api, ConsumptionRequest, ExpiryItemState, Item, ItemHistory } from '@/api';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../atoms/Tooltip';
-import { cn } from '../../../utils/cn';
+import { cn } from '@/utils/cn';
 import { AddItem } from './AddItemModal';
 import { ItemDetailModal } from './ItemDetailModal';
 import { ItemEditModal } from './ItemEditModal';

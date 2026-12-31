@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
-import { api, ConsumptionRequest, ExpiryItemState, Item } from '../../../../api';
-import { cn } from '../../../../utils/cn';
+import { api, ConsumptionRequest, ExpiryItemState, Item } from '@/api';
+import { cn } from '@/utils/cn';
 import { ItemScopeBadge } from '../ItemScopeBadge';
 import { dday, zoneLabels } from '../itemDisplay';
 
