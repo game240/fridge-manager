@@ -16,6 +16,8 @@ import {
 import { Type } from 'class-transformer';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsPositive, IsString, MaxLength, MinLength } from 'class-validator';
 import { PrismaService } from './prisma.service';
+import { AlertsModule } from './alerts.module';
+import { PushService } from './push.service';
 import { ZONES } from './constants';
 import { addDays, kstDayStart, parseKstDate } from './date.util';
 
@@ -57,8 +59,16 @@ class ExpiryItemsQueryDto extends PaginationQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @IsPositive() mineUserId?: number;
 }
 @Controller('items')
-class ItemsController {
-  constructor(private readonly prisma: PrismaService) {}
+export class ItemsController {
+  constructor(private readonly prisma: PrismaService, private readonly push: PushService) {}
+  @Get('history/:id')
+  async historyEntry(@Param('id', ParseIntPipe) id: number) {
+    const entry = await this.prisma.fridgeItemHistory.findUnique({
+      where: { id }, include: { user: true, item: { include: { user: true } } },
+    });
+    if (!entry) throw new NotFoundException();
+    return entry;
+  }
   @Get('expiry')
   async listExpiry(@Query() query: ExpiryItemsQueryDto) {
     const today = kstDayStart();
@@ -162,28 +172,36 @@ class ItemsController {
   }
   @Post(':id/consumption-requests')
   async requestConsumption(@Param('id', ParseIntPipe) id: number, @Body() body: ConsumptionRequestDto) {
-    const item = await this.prisma.fridgeItem.findUnique({ where: { id } });
-    if (!item) throw new NotFoundException('Item not found');
-    if (item.status !== 'STORED') throw new BadRequestException('Only stored items can be requested');
-    if (body.quantity > item.quantity) throw new BadRequestException('Request quantity exceeds remaining quantity');
-    if (item.userId === body.userId) throw new BadRequestException('The item owner can consume directly');
-    const user = await this.prisma.user.findUnique({ where: { id: body.userId } });
-    if (!user) throw new BadRequestException('User not found');
-    const existing = await this.prisma.consumptionRequest.findFirst({
-      where: { itemId: id, requesterId: body.userId, status: 'PENDING' },
+    const request = await this.prisma.$transaction(async (tx) => {
+      const item = await tx.fridgeItem.findUnique({ where: { id } });
+      if (!item) throw new NotFoundException('Item not found');
+      if (item.status !== 'STORED') throw new BadRequestException('Only stored items can be requested');
+      if (body.quantity > item.quantity) throw new BadRequestException('Request quantity exceeds remaining quantity');
+      if (item.userId === body.userId) throw new BadRequestException('The item owner can consume directly');
+      const user = await tx.user.findUnique({ where: { id: body.userId } });
+      if (!user) throw new BadRequestException('User not found');
+      const existing = await tx.consumptionRequest.findFirst({
+        where: { itemId: id, requesterId: body.userId, status: 'PENDING' },
+      });
+      if (existing) throw new BadRequestException('A consumption request is already pending');
+      return tx.consumptionRequest.create({
+        data: { itemId: id, requesterId: body.userId, quantity: body.quantity },
+        include: { requester: true, item: { include: { user: true } } },
+      });
     });
-    if (existing) throw new BadRequestException('A consumption request is already pending');
-    return this.prisma.consumptionRequest.create({
-      data: { itemId: id, requesterId: body.userId, quantity: body.quantity },
-      include: { requester: true, item: { include: { user: true } } },
+    const {item, requester: user} = request;
+    this.push.notify(item.userId, body.userId, {
+      target: 'approval', id: request.id, tag: 'request-' + request.id,
+      body: `${user.name}님이 ${item.name} ${body.quantity}개를 먹고 싶어 해요.`,
     });
+    return request;
   }
   @Patch('consumption-requests/:requestId')
   async reviewConsumptionRequest(
     @Param('requestId', ParseIntPipe) requestId: number,
     @Body() body: ReviewConsumptionRequestDto,
   ) {
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const request = await tx.consumptionRequest.findUnique({ where: { id: requestId }, include: { item: true } });
       if (!request) throw new NotFoundException('Consumption request not found');
       if (request.item.userId !== body.userId) throw new ForbiddenException('Only the item owner can review this request');
@@ -192,7 +210,7 @@ class ItemsController {
         throw new BadRequestException('Requested quantity exceeds remaining quantity');
       }
       return tx.consumptionRequest.update({
-        where: { id: requestId },
+        where: { id: requestId, status: 'PENDING' },
         data: {
           status: body.approved ? 'APPROVED' : 'REJECTED',
           remainingQuantity: body.approved ? request.quantity : 0,
@@ -202,6 +220,13 @@ class ItemsController {
         include: { requester: true, item: { include: { user: true } } },
       });
     });
+    this.push.notify(result.requesterId, body.userId, {
+      target: 'result', id: requestId, tag: result.status + '-' + requestId,
+      body: body.approved
+        ? `${result.item.user.name}님이 ${result.item.name} ${result.quantity}개 먹기를 허락했어요.`
+        : `${result.item.name} 먹기 요청이 거절되었어요.`,
+    });
+    return result;
   }
   @Delete('consumption-requests/:requestId')
   async cancelConsumptionRequest(
@@ -223,8 +248,8 @@ class ItemsController {
     if (!['PENDING', 'APPROVED'].includes(request.status)) {
       throw new BadRequestException('Only pending or approved requests can be cancelled');
     }
-    await this.prisma.consumptionRequest.update({
-      where: { id: requestId },
+    const cancelled = await this.prisma.consumptionRequest.updateMany({
+      where: { id: requestId, status: request.status },
       data: {
         status: 'CANCELLED',
         remainingQuantity: 0,
@@ -232,10 +257,15 @@ class ItemsController {
         reviewedAt: new Date(),
       },
     });
+    if (!cancelled.count) throw new BadRequestException('Request state changed');
+    this.push.notify(request.requesterId, requestedUserId, {
+      target: 'result', id: requestId, tag: 'cancelled-' + requestId,
+      body: `${request.item.name} 먹기 ${request.status === 'APPROVED' ? '허락이' : '요청이'} 취소되었어요.`,
+    });
     return { id: requestId };
   }
-  private recordAction(id: number, body: ItemActionDto, action: 'CONSUMED' | 'DISCARDED') {
-    return this.prisma.$transaction(async (tx) => {
+  private async recordAction(id: number, body: ItemActionDto, action: 'CONSUMED' | 'DISCARDED') {
+    const result = await this.prisma.$transaction(async (tx) => {
       const item = await tx.fridgeItem.findUnique({ where: { id } });
       if (!item) throw new NotFoundException('Item not found');
       if (item.status !== 'STORED') throw new BadRequestException('Only stored items can be updated');
@@ -263,7 +293,7 @@ class ItemsController {
       const updated = await tx.fridgeItem.findUniqueOrThrow({ where: { id } });
       const status = updated.quantity === 0 ? action : 'STORED';
       await tx.fridgeItem.update({ where: { id }, data: { status } });
-      await tx.fridgeItemHistory.create({
+      const history = await tx.fridgeItemHistory.create({
         data: {
           itemId: id,
           action,
@@ -280,8 +310,13 @@ class ItemsController {
           data: { remainingQuantity, status: remainingQuantity === 0 ? 'CONSUMED' : 'APPROVED' },
         });
       }
-      return tx.fridgeItem.findUniqueOrThrow({ where: { id }, include: { user: true } });
+      return { history, actor: user.name, item: await tx.fridgeItem.findUniqueOrThrow({ where: { id }, include: { user: true } }) };
     });
+    this.push.notify(result.item.userId, body.userId, {
+      target: 'history', id: result.history.id, tag: 'history-' + result.history.id,
+      body: `${result.actor}님이 ${result.item.name} ${body.quantity}개를 ${action === 'CONSUMED' ? '먹었어요' : '폐기했어요'}. ${result.item.quantity}개 남았어요.`,
+    });
+    return result.item;
   }
   @Patch(':id')
   async update(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateItemDto) {
@@ -317,6 +352,6 @@ class ItemsController {
     return { id };
   }
 }
-@Module({ controllers: [ItemsController] })
+@Module({ imports: [AlertsModule], controllers: [ItemsController] })
 export class ItemsModule {}
 
