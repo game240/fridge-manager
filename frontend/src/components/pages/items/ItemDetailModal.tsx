@@ -73,6 +73,7 @@ export function ItemDetailModal({
       }, new Map<number, ConsumptionRequest>())
       .values(),
   );
+  const myRequest = itemRequests.find((request) => request.requester.id === currentUserId);
   async function cancelRequest(request: ConsumptionRequest) {
     setRequestError('');
     try {
@@ -146,6 +147,20 @@ export function ItemDetailModal({
             </div>
           ))}
         </div>
+        {myRequest && (
+          <p className="mt-3 text-sm font-semibold text-emerald-900">
+            내 먹기 요청 ·{' '}
+            {
+              {
+                PENDING: '승인 대기',
+                APPROVED: '승인됨',
+                REJECTED: '거절됨',
+                CANCELLED: '취소됨',
+                CONSUMED: '소비 완료',
+              }[myRequest.status]
+            }
+          </p>
+        )}
         {canDelete && itemRequests.length > 0 && (
           <section className="mb-6 rounded-2xl border border-[#d9e9df] bg-[#eef8f1] p-3.5">
             <div className="flex items-center justify-between gap-3">
