@@ -40,6 +40,38 @@ sqlite3 backend/data/fridge.db < /tmp/fridge-schema.sql
 pnpm --filter fridge-manager-backend prisma:seed
 ```
 
+### Optional personal Web Push
+
+Push is disabled by default. Generate a separate key pair once per environment with
+`pnpm --filter fridge-manager-backend exec web-push generate-vapid-keys`. Keep both keys in
+the server's `backend/.env` across restarts. Use a real contact address for the subject.
+
+```env
+WEB_PUSH_ENABLED=true
+VAPID_SUBJECT=mailto:admin@example.com
+VAPID_PUBLIC_KEY=<public key>
+VAPID_PRIVATE_KEY=<private key>
+```
+
+Apply the migration with `pnpm --filter fridge-manager-backend exec dotenv -e ../.env.development -- prisma migrate deploy` for local development. Docker applies it on startup.
+Run `pnpm build` and restart Nest. Test the built app served by Nest at `http://localhost:3000`
+or use HTTPS on a phone. For development, run Vite on `http://localhost:5173` with
+`VITE_API_BASE=http://localhost:3000/api` in `frontend/.env.development` and Nest on port 3000.
+Vite registers its own service worker. Enable notifications separately on each port.
+On iOS or iPadOS 16.4+, add the app to the Home Screen and launch it from there.
+
+1. Enter with your own name. Open Settings from the dashboard and enable notifications on this device.
+2. Send a test notification and lock the screen. The server waits five seconds before sending to this subscription alone. Restarting the server cancels pending tests.
+3. Check OS notification permissions and lock screen previews if the message is hidden. Detail previews can include names and quantities.
+4. Switch off or log out to disconnect this browser. Browser notification permission may remain granted.
+
+Owners receive requests, consumption and disposal updates. Requesters receive decisions and cancellations.
+The 11:00 Asia/Seoul summary skips empty categories and users with no pending approvals or expiry reminders.
+Delivery is best effort. Use `WEB_PUSH_ENABLED=false` and restart to pause delivery.
+The shared code and selected name assume a trusted group. Before rotating the access code or VAPID keys,
+stop the server, back up SQLite, clear only the `PushSubscription` rows, and have members opt in again after restart.
+Treat database backups as sensitive. Never expose private keys through client environment variables.
+
 ## Docker
 
 Copy `.env.production.example` to `.env.production`, copy `backend/.env.example` to `backend/.env`, set `ACCESS_CODE` and the backend LLM values, then run `docker compose --env-file .env.production up --build`. SQLite is persisted in `./data/fridge.db` on the host and mounted at `/app/data` in the container.

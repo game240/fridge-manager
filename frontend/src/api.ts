@@ -1,4 +1,5 @@
 import { session } from './session';
+import type { Proof } from './push';
 import type {
   ConsumptionRequest,
   CreateItemPayload,
@@ -7,6 +8,7 @@ import type {
   ExpiryLlmParseResponse,
   HistoryPage,
   Item,
+  ItemHistory,
   ItemPage,
   OcrLinePayload,
   UpdateItemPayload,
@@ -43,7 +45,7 @@ async function request<T>(
     },
   });
   if (response.status === 401) {
-    session.clear();
+    session.clear(true);
     throw new ApiError('입장 코드가 만료되었거나 올바르지 않습니다. 다시 입장해 주세요.', 401);
   }
   if (!response.ok) {
@@ -53,6 +55,23 @@ async function request<T>(
   return response.json();
 }
 export const api = {
+  pushConfig: () => request<{ publicKey: string | null }>('/alerts/push/config'),
+  pushStatus: (value: Proof) =>
+    request<{ connection: string | null }>('/alerts/push/subscription/status', {
+      method: 'POST',
+      body: JSON.stringify(value),
+    }),
+  pushRegister: (value: Proof & { p256dh: string }) =>
+    request<{ connection: string }>('/alerts/push/subscription', {
+      method: 'PUT',
+      body: JSON.stringify(value),
+    }),
+  pushTest: (value: Proof) =>
+    request<{ scheduled: true }>('/alerts/push/test', {
+      method: 'POST',
+      body: JSON.stringify(value),
+    }),
+  historyEntry: (id: number) => request<ItemHistory>('/items/history/' + id),
   verify: (code: string) =>
     request<{ valid: boolean }>('/auth/verify', { method: 'POST', body: JSON.stringify({ code }) }),
   users: (accessCode?: string) => request<User[]>('/users', {}, accessCode),

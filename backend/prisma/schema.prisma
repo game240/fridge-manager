@@ -15,6 +15,21 @@ model User {
   historyEntries FridgeItemHistory[] @relation("ItemHistoryActor")
   consumptionRequests ConsumptionRequest[] @relation("ConsumptionRequester")
   reviewedRequests ConsumptionRequest[] @relation("ConsumptionReviewer")
+  pushSubscriptions PushSubscription[]
+}
+
+model PushSubscription {
+  id          String   @id @default(uuid())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint    String   @unique
+  auth        String
+  p256dh      String
+  lastSummary String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
 }
 
 model FridgeItem {

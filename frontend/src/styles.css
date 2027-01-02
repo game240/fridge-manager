@@ -113,6 +113,11 @@ button {
 }
 
 @theme inline {
+  --color-ink: #173e35;
+  --color-secondary-ink: #52675e;
+  --color-outline: #dce7e0;
+  --color-surface: #f4f7f5;
+  --color-inactive: #dce5e0;
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
