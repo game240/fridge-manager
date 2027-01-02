@@ -1,3 +1,5 @@
+import { disconnect } from './push';
+
 export type Session = { accessCode: string; userId: number; userName: string };
 
 const STORAGE_KEY = 'fridge-session';
@@ -24,7 +26,8 @@ export const session = {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
     notify();
   },
-  clear: () => {
+  clear: (expired = false) => {
+    if (current) void disconnect(current, expired, true).catch(() => undefined);
     current = null;
     localStorage.removeItem(STORAGE_KEY);
     notify();
@@ -34,3 +37,9 @@ export const session = {
     return () => listeners.delete(listener);
   },
 };
+
+window.addEventListener('storage', (event) => {
+  if (event.key !== STORAGE_KEY && event.key !== null) return;
+  current = readSession();
+  notify();
+});

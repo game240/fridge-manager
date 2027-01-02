@@ -6,9 +6,11 @@ import {
   Plus,
   RefreshCw,
   Refrigerator,
+  Settings,
   Snowflake,
 } from 'lucide-react';
-import { ExpiryItemState, Item } from '@/api';
+import { api, ExpiryItemState, Item, ItemHistory } from '@/api';
+import type { Destination } from '@/App';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../atoms/Tooltip';
 import { cn } from '@/utils/cn';
 import { AddItem } from './AddItemModal';
@@ -26,13 +28,20 @@ import { useDashboardActions } from './useDashboardActions';
 export function DashboardPage({
   current,
   onLogout,
+  onSettings,
+  destination,
+  onOpened,
 }: {
   current: { accessCode: string; userId: number; userName: string };
   onLogout: () => void;
+  onSettings: () => void;
+  destination: Destination | null;
+  onOpened: (value: null) => void;
 }) {
   type View = 'stored' | 'history' | 'expiry';
   const PAGE_SIZE = 20;
   const [view, setView] = useState<View>('stored');
+  const [focusedHistory, setFocusedHistory] = useState<ItemHistory | null>(null);
   const [zone, setZone] = useState<keyof typeof zoneLabels>('ALL');
   const [mine, setMine] = useState(false);
   const modalState = useDashboardModalState();
@@ -246,6 +255,61 @@ export function DashboardPage({
   const pendingApprovals = latestConsumptionRequests.filter(
     (request) => request.item.userId === current.userId && request.status === 'PENDING',
   );
+  const modalOpen = !!(adding || actionItem || editingItem || detailItem || deleteItem);
+  const refreshRequests = consumptionRequestsQuery.refetch;
+  const refreshItems = storedItemsQuery.refetch;
+  const refreshNotice = noticeQuery.refetch;
+  useEffect(() => {
+    if (!destination || modalOpen) return;
+    let cancelled = false;
+    const { target, id } = destination;
+    setView('stored');
+    setFocusedHistory(null);
+    void refreshItems();
+    void refreshNotice();
+    window.scrollTo(0, 0);
+    async function open() {
+      const requests = await refreshRequests();
+      if (cancelled || !id || !Number.isSafeInteger(id)) return;
+      if (target === 'history') {
+        const entry = await api.historyEntry(id);
+        if (!cancelled && entry.item.userId === current.userId) {
+          setMine(false);
+          setView('history');
+          setFocusedHistory(entry);
+        }
+        return;
+      }
+      const request = requests.data?.find((row) => row.id === id);
+      if (!request) return;
+      if (
+        target === 'result' &&
+        request.requester.id === current.userId &&
+        request.item.status === 'STORED'
+      ) {
+        setDetailItem(request.item);
+      } else if (target === 'approval' && request.item.userId === current.userId) {
+        requestAnimationFrame(() => document.getElementById('approval-' + id)?.focus());
+      }
+    }
+    void open()
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) onOpened(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    destination,
+    modalOpen,
+    current.userId,
+    refreshItems,
+    refreshNotice,
+    refreshRequests,
+    setDetailItem,
+    onOpened,
+  ]);
   const actionNeedsApproval = Boolean(
     actionItem &&
     actionItem.userId !== current.userId &&
@@ -265,6 +329,19 @@ export function DashboardPage({
             </h1>
           </div>
         </div>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-label="설정"
+              onClick={onSettings}
+              className="grid size-11 shrink-0 place-items-center rounded-full text-ink hover:bg-emerald-950/5"
+            >
+              <Settings size={21} />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>설정</TooltipContent>
+        </Tooltip>
       </header>
       <section className="mx-0.5 mb-[22px] mt-[38px] flex items-center justify-between gap-3">
         <div className="min-w-0">
@@ -300,7 +377,12 @@ export function DashboardPage({
           </div>
           <div className="mt-3 grid gap-2">
             {pendingApprovals.map((request) => (
-              <div className="rounded-xl bg-white p-3" key={request.id}>
+              <div
+                id={'approval-' + request.id}
+                tabIndex={-1}
+                className="rounded-xl bg-white p-3 focus:ring-2 focus:ring-emerald-700"
+                key={request.id}
+              >
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0 text-[13px] text-[#36564b]">
                     <strong>{request.requester.name}</strong>님이{' '}
@@ -405,7 +487,10 @@ export function DashboardPage({
                   ? 'border-[#173e35] bg-[#173e35] font-bold text-white shadow-[0_2px_8px_#173e3533] hover:border-[#245448] hover:bg-[#245448]'
                   : 'border-[#b9d0c5] bg-white font-semibold text-[#586a61] shadow-[0_1px_2px_#173e3512] hover:border-[#4c9b7b] hover:bg-[#f7faf8]',
               )}
-              onClick={() => setMine(!mine)}
+              onClick={() => {
+                setFocusedHistory(null);
+                setMine(!mine);
+              }}
               aria-pressed={mine}
             >
               내 것만
@@ -475,12 +560,26 @@ export function DashboardPage({
                   ? 'border-[#173e35] bg-[#173e35] font-bold text-white shadow-[0_2px_8px_#173e3533] hover:border-[#245448] hover:bg-[#245448]'
                   : 'border-[#b9d0c5] bg-white font-semibold text-[#586a61] shadow-[0_1px_2px_#173e3512] hover:border-[#4c9b7b] hover:bg-[#f7faf8]',
               )}
-              onClick={() => setMine(!mine)}
+              onClick={() => {
+                setFocusedHistory(null);
+                setMine(!mine);
+              }}
               aria-pressed={mine}
             >
               내 기록만
             </button>
           </div>
+          {focusedHistory && (
+            <div className="mt-3">
+              <HistoryCard entry={focusedHistory} />
+              <button
+                onClick={() => setFocusedHistory(null)}
+                className="min-h-11 text-sm font-bold text-emerald-900"
+              >
+                알림 기록 접기
+              </button>
+            </div>
+          )}
           {historyLoading ? (
             <div className="grid justify-items-center gap-[9px] px-5 py-[70px] text-center text-[13px] font-medium text-[#586a61]">
               소비 기록을 확인하는 중...
@@ -494,9 +593,11 @@ export function DashboardPage({
           ) : (
             <>
               <div className="mt-3 grid gap-[9px]">
-                {history.map((entry) => (
-                  <HistoryCard key={entry.id} entry={entry} />
-                ))}
+                {history
+                  .filter((entry) => entry.id !== focusedHistory?.id)
+                  .map((entry) => (
+                    <HistoryCard key={entry.id} entry={entry} />
+                  ))}
               </div>
               <div ref={historyEndRef} className="h-1" aria-hidden="true" />
               {historyLoadingMore && (

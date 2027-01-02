@@ -15,7 +15,9 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      devOptions: { enabled: true },
       workbox: {
+        importScripts: ['/push-events.js'],
         globIgnores: ['**/ocr-*.js', '**/worker-entry-*.js', '**/ocr-runtime/*.wasm'],
         runtimeCaching: [
           {
